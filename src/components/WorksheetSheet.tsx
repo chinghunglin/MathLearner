@@ -6,6 +6,7 @@ import {
 import { GradeMode, isNumericAnswerCorrect } from '../core/practiceGrader';
 import { VerticalAddSubConfig, VerticalProblem } from '../core/types';
 import { BarcodeStrip } from './BarcodeStrip';
+import { FitSingleLine } from './FitSingleLine';
 import { Logo } from './Logo';
 import { VerticalProblemCard } from './VerticalProblemCard';
 
@@ -77,21 +78,24 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
             {isFirstPage ? (
               <header className="mb-3 flex items-center justify-between gap-3 border-b-2 border-slate-800 pb-2">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <Logo compact />
-                      <h2 className="text-lg font-extrabold leading-tight text-slate-900">
-                        {title}
-                        {pageBadge}
-                        {showAnswer && (
-                          <span className="ml-2 rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
-                            解答卷
-                          </span>
-                        )}
-                      </h2>
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-500">{subtitle}</p>
+                  <div className="flex items-center gap-2">
+                    <Logo compact />
+                    <FitSingleLine
+                      watchKey={`${title}|${pageBadge}|${showAnswer ? '1' : '0'}`}
+                      maxFontPx={18}
+                      minFontPx={11}
+                      className="font-extrabold leading-tight text-slate-900"
+                    >
+                      <span>{title}</span>
+                      {pageBadge && <span>{pageBadge}</span>}
+                      {showAnswer && (
+                        <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[0.75em] font-bold text-rose-700">
+                          解答卷
+                        </span>
+                      )}
+                    </FitSingleLine>
                   </div>
+                  <p className="truncate text-[11px] font-medium text-slate-500">{subtitle}</p>
 
                   {config.showHeaderFields && (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">

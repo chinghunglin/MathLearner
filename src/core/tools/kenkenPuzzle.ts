@@ -68,7 +68,7 @@ function generateKenKenProblems(
   const rng = createMulberry32(seed);
   const size = level === 'L1' ? 3 : 4;
   const allowMultiply = mode === 'M2';
-  const safeCount = Math.min(count, 12);
+  const safeCount = Math.min(count, 60);
   const list: GenericMathProblem[] = [];
 
   for (let i = 1; i <= safeCount; i += 1) {
@@ -101,7 +101,7 @@ export const KENKEN_PUZZLE_SPEC: ToolSpec = {
   ],
   defaultMode: 'M1',
   defaultLevel: 'L1',
-  defaultCount: 6,
-  preferredCols: 2,
+  defaultCount: 20,
+  preferredCols: 4,
   generate: generateKenKenProblems,
 };

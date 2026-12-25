@@ -106,7 +106,7 @@ export const CHERRY_DECOMP_SPEC: ToolSpec = {
   ],
   defaultMode: 'M1',
   defaultLevel: 'L1',
-  defaultCount: 12,
+  defaultCount: 27,
   preferredCols: 3,
   generate: generateCherryProblems,
 };

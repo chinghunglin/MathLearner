@@ -89,7 +89,7 @@ export const AREA_MODEL_SPEC: ToolSpec = {
   ],
   defaultMode: 'M2',
   defaultLevel: 'L2',
-  defaultCount: 8,
-  preferredCols: 2,
+  defaultCount: 18,
+  preferredCols: 3,
   generate: generateAreaModelProblems,
 };

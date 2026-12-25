@@ -7,6 +7,7 @@ import {
 } from '../core/practiceGrader';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { BarcodeStrip } from './BarcodeStrip';
+import { FitSingleLine } from './FitSingleLine';
 import { Logo } from './Logo';
 import { MathVisualRenderer } from './MathVisualRenderers';
 
@@ -32,7 +33,17 @@ interface GenericWorksheetSheetProps {
 }
 
 const A4_WIDTH_PX = 720;
-const A4_BODY_HEIGHT_PX = 960;
+const A4_BODY_HEIGHT_PX = 978;
+
+function usesCompactMaxContentGrid(code: ToolSpec['code']): boolean {
+  return (
+    code === 'AM' ||
+    code === 'KK' ||
+    code === 'NP' ||
+    code === 'CD' ||
+    code === 'NB'
+  );
+}
 
 export function resolveGenericLayout(
   spec: ToolSpec,
@@ -47,9 +58,43 @@ export function resolveGenericLayout(
     const brickH = Math.max(30, Math.round(fontSizePx * 1.9));
     const brickW = Math.max(44, Math.round(fontSizePx * 2.75));
     const itemW = layers * brickW + 24;
-    const itemH = layers * brickH + 22;
+    const itemH = layers * brickH + 20;
     const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
     const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols, perPage: cols * rows };
+  }
+
+  if (spec.code === 'KK') {
+    const cellPx = Math.max(38, Math.round(fontSizePx * 2.2));
+    const size = sample?.visual.kind === 'kenken' ? sample.visual.size : 3;
+    const itemW = size * cellPx + 26;
+    const itemH = size * cellPx + 20;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols, perPage: cols * rows };
+  }
+
+  if (spec.code === 'AM' && sample?.visual.kind === 'area-model') {
+    const cellH = Math.max(34, Math.round(fontSizePx * 2.1));
+    const cellW = Math.max(54, Math.round(fontSizePx * 3.4));
+    const itemW = sample.visual.aParts.length * cellW + 58;
+    const itemH = sample.visual.bParts.length * cellH + Math.round(fontSizePx * 3.2) + 28;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols, perPage: cols * rows };
+  }
+
+  if (spec.code === 'CD') {
+    const itemW = Math.max(150, Math.round(fontSizePx * 8.5));
+    const itemH = Math.max(88, Math.round(fontSizePx * 4.1 + 20));
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols, perPage: cols * rows };
+  }
+
+  if (spec.code === 'NL') {
+    const cols = 2;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 116));
     return { cols, perPage: cols * rows };
   }
 
@@ -58,23 +103,21 @@ export function resolveGenericLayout(
   if (spec.code === 'HG') {
     return { cols: 1, perPage: 2 };
   }
-  if (spec.code === 'KK') {
-    const cellPx = Math.max(38, Math.round(fontSizePx * 2.2));
-    const size = sample?.visual.kind === 'kenken' ? sample.visual.size : 3;
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / (size * cellPx + 28)));
-    return { cols, perPage: cols * rows };
-  }
-  if (spec.code === 'BM' || spec.code === 'AM' || spec.code === 'NL') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(135, fontSizePx * 7.2)));
+  if (spec.code === 'BM') {
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(125, fontSizePx * 6.5)));
     return { cols, perPage: cols * rows };
   }
   if (spec.code === 'GC' || spec.code === 'CT') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 165));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 160));
     return { cols, perPage: cols * rows };
   }
-  if (spec.code === 'CD' || spec.code === 'NB') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(115, fontSizePx * 6)));
-    return { cols, perPage: cols * rows };
+  if (spec.code === 'NB') {
+    const circleSize = Math.max(36, Math.round(fontSizePx * 2.15));
+    const itemW = circleSize * 2 + 56;
+    const itemH = circleSize * 2 + 40;
+    const nbCols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols: nbCols, perPage: nbCols * rows };
   }
   if (spec.code === 'VM') {
     const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(110, fontSizePx * 5.8)));
@@ -166,21 +209,24 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
             {isFirstPage ? (
               <header className="mb-3 flex items-center justify-between gap-3 border-b-2 border-slate-800 pb-2">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <Logo compact />
-                      <h2 className="text-lg font-extrabold leading-tight text-slate-900">
-                        {title}
-                        {pageBadge}
-                        {showAnswer && (
-                          <span className="ml-2 rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
-                            解答卷
-                          </span>
-                        )}
-                      </h2>
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-500">{subtitle}</p>
+                  <div className="flex items-center gap-2">
+                    <Logo compact />
+                    <FitSingleLine
+                      watchKey={`${title}|${pageBadge}|${showAnswer ? '1' : '0'}`}
+                      maxFontPx={18}
+                      minFontPx={11}
+                      className="font-extrabold leading-tight text-slate-900"
+                    >
+                      <span>{title}</span>
+                      {pageBadge && <span>{pageBadge}</span>}
+                      {showAnswer && (
+                        <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[0.75em] font-bold text-rose-700">
+                          解答卷
+                        </span>
+                      )}
+                    </FitSingleLine>
                   </div>
+                  <p className="truncate text-[11px] font-medium text-slate-500">{subtitle}</p>
 
                   {showHeaderFields && (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
@@ -221,8 +267,15 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
             )}
 
             <div
-              className={`grid ${colsClass} gap-y-3`}
-              style={{ columnGap: `${colGapPx}px` }}
+              className={`grid ${
+                usesCompactMaxContentGrid(spec.code) ? 'justify-center gap-y-2' : `${colsClass} gap-y-3`
+              }`}
+              style={{
+                ...(usesCompactMaxContentGrid(spec.code)
+                  ? { gridTemplateColumns: `repeat(${cols}, max-content)` }
+                  : {}),
+                columnGap: `${colGapPx}px`,
+              }}
             >
               {pageProblems.map((p) => {
                 const isGraphic = p.visual.kind !== 'text';

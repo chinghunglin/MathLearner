@@ -71,7 +71,7 @@ export const NUMBER_LINE_SPEC: ToolSpec = {
   ],
   defaultMode: 'M3',
   defaultLevel: 'L2',
-  defaultCount: 8,
+  defaultCount: 16,
   preferredCols: 2,
   generate: generateNumberLineProblems,
 };
