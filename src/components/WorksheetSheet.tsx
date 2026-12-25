@@ -1,0 +1,140 @@
+﻿import React from 'react';
+import {
+  computePageCapacity,
+  paginateProblems,
+} from '../core/layoutMetrics';
+import { VerticalAddSubConfig, VerticalProblem } from '../core/types';
+import { BarcodeStrip } from './BarcodeStrip';
+import { Logo } from './Logo';
+import { VerticalProblemCard } from './VerticalProblemCard';
+
+interface WorksheetSheetProps {
+  title: string;
+  config: VerticalAddSubConfig;
+  problems: VerticalProblem[];
+  featureCode: string;
+  answerUrl: string;
+  showAnswer: boolean;
+  fontSizePx?: number;
+  colGapPx?: number;
+  pageBreakBefore?: boolean;
+}
+
+const OPERATION_LABELS: Record<VerticalAddSubConfig['operation'], string> = {
+  add: '直式加法',
+  sub: '直式減法',
+  mix: '直式加減混合',
+};
+
+const CARRY_LABELS: Record<VerticalAddSubConfig['carryBorrow'], string> = {
+  any: '隨機進退位',
+  none: '不進退位',
+  required: '必須進退位',
+  chain: '連續進退位',
+};
+
+export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
+  title,
+  config,
+  problems,
+  featureCode,
+  answerUrl,
+  showAnswer,
+  fontSizePx = 18,
+  colGapPx = 6,
+  pageBreakBefore = false,
+}) => {
+  const maxDigits = Math.max(config.digitsA, config.digitsB);
+  const metrics = computePageCapacity(maxDigits, fontSizePx, config.displayMode, colGapPx);
+  const pages = paginateProblems(problems, metrics);
+  const subtitle = `${OPERATION_LABELS[config.operation]}・${config.digitsA}位數與${config.digitsB}位數・${CARRY_LABELS[config.carryBorrow]}・共 ${config.count} 題`;
+
+  return (
+    <>
+      {pages.map((pageProblems, pageIndex) => {
+        const isFirstPage = pageIndex === 0;
+        const needsPageBreak = pageIndex > 0 || pageBreakBefore;
+        const pageBadge = pages.length > 1 ? `（第 ${pageIndex + 1}/${pages.length} 頁）` : '';
+
+        return (
+          <section
+            key={`sheet-${showAnswer ? 'ans' : 'q'}-${pageIndex}`}
+            className={`worksheet-paper mx-auto rounded-xl border border-slate-200 p-5 shadow-sm ${
+              needsPageBreak ? 'print-page-break mt-8 print:mt-0' : ''
+            }`}
+          >
+            {isFirstPage ? (
+              <header className="mb-3 flex items-center justify-between gap-3 border-b-2 border-slate-800 pb-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <Logo compact />
+                      <h2 className="text-lg font-extrabold leading-tight text-slate-900">
+                        {title}
+                        {pageBadge}
+                        {showAnswer && (
+                          <span className="ml-2 rounded bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
+                            解答卷
+                          </span>
+                        )}
+                      </h2>
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-500">{subtitle}</p>
+                  </div>
+
+                  {config.showHeaderFields && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
+                      <span>班級：_______</span>
+                      <span>姓名：___________</span>
+                      <span>日期：___ / ___</span>
+                      <span>得分：______</span>
+                    </div>
+                  )}
+                </div>
+
+                <BarcodeStrip featureCode={featureCode} answerUrl={answerUrl} compact />
+              </header>
+            ) : (
+              <header className="mb-3 flex items-center justify-between gap-2 border-b border-slate-300 pb-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-extrabold text-slate-800">
+                    {title}
+                    {pageBadge}
+                  </span>
+                  {showAnswer && (
+                    <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-bold text-rose-700">
+                      解答卷
+                    </span>
+                  )}
+                </div>
+                <span className="font-mono text-[11px] font-semibold text-slate-500">
+                  {featureCode}
+                </span>
+              </header>
+            )}
+
+            <div
+              className="grid justify-center gap-y-1.5"
+              style={{
+                gridTemplateColumns: `repeat(${metrics.cols}, max-content)`,
+                columnGap: `${colGapPx}px`,
+              }}
+            >
+              {pageProblems.map((problem) => (
+                <VerticalProblemCard
+                  key={problem.index}
+                  problem={problem}
+                  displayMode={config.displayMode}
+                  showGrid={config.showGrid}
+                  showAnswer={showAnswer}
+                  fontSizePx={fontSizePx}
+                  fixedDigitCols={maxDigits}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+};

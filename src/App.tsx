@@ -1,0 +1,71 @@
+﻿import React, { useEffect, useState } from 'react';
+import { loadSiteSettings, saveSiteSettings, SiteSettings } from './core/settings';
+import { Navbar } from './components/Navbar';
+import { AnswerLookupPage } from './pages/AnswerLookupPage';
+import { HomePage } from './pages/HomePage';
+import { SettingsPage } from './pages/SettingsPage';
+import { VerticalAddSubPage } from './pages/VerticalAddSubPage';
+
+interface ParsedHash {
+  path: string;
+  code: string;
+}
+
+function parseHashRoute(hash: string): ParsedHash {
+  const cleaned = hash || '#/';
+  const [pathPart, queryPart] = cleaned.split('?');
+  const params = new URLSearchParams(queryPart || '');
+  return {
+    path: pathPart || '#/',
+    code: params.get('c') || '',
+  };
+}
+
+export const App: React.FC = () => {
+  const [hash, setHash] = useState<string>(() => window.location.hash || '#/');
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => loadSiteSettings());
+
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash || '#/');
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const updateSiteSettings = (next: SiteSettings) => {
+    setSiteSettings(next);
+    saveSiteSettings(next);
+  };
+
+  const navigate = (nextHash: string) => {
+    window.location.hash = nextHash;
+    setHash(nextHash);
+  };
+
+  const { path, code } = parseHashRoute(hash);
+  const isVerticalTool = path.startsWith('#/tools/vertical-add-sub');
+  const isAnswerPage = path.startsWith('#/ans');
+  const isSettingsPage = path.startsWith('#/settings');
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800">
+      <Navbar currentRoute={path} />
+
+      {isVerticalTool && (
+        <VerticalAddSubPage siteSettings={siteSettings} onUpdateSiteSettings={updateSiteSettings} />
+      )}
+      {isAnswerPage && (
+        <AnswerLookupPage
+          initialCode={code}
+          uiFontSize={siteSettings.uiFontSize}
+          onCodeChange={(nextCode) => navigate(`#/ans?c=${encodeURIComponent(nextCode)}`)}
+        />
+      )}
+      {isSettingsPage && (
+        <SettingsPage settings={siteSettings} onUpdate={updateSiteSettings} />
+      )}
+      {!isVerticalTool && !isAnswerPage && !isSettingsPage && <HomePage />}
+    </div>
+  );
+};
+
+export default App;
