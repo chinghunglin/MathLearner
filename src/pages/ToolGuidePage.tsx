@@ -1,4 +1,5 @@
 ﻿import React from 'react';
+import { GuideStepDiagram } from '../components/GuideStepDiagrams';
 import { getInternationalGuideById } from '../data/internationalGuides';
 
 interface ToolGuidePageProps {
@@ -57,19 +58,24 @@ export const ToolGuidePage: React.FC<ToolGuidePageProps> = ({ toolId }) => {
         </header>
 
         <section>
-          <h2 className="mb-3 text-base font-extrabold text-slate-900">一步一步怎麼玩</h2>
-          <ol className="space-y-3">
+          <h2 className="mb-3 text-base font-extrabold text-slate-900">一步一步圖解怎麼玩</h2>
+          <ol className="space-y-4">
             {guide.steps.map((step, idx) => (
               <li
                 key={step.heading}
-                className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-extrabold text-white">
-                  {idx + 1}
-                </span>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">{step.heading}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.detail}</p>
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-extrabold text-white">
+                    {idx + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">{step.heading}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.detail}</p>
+                  </div>
+                </div>
+                <div className="flex justify-center rounded-lg border border-slate-200 bg-white p-2 shadow-2xs">
+                  <GuideStepDiagram toolId={guide.toolId} stepIndex={idx} />
                 </div>
               </li>
             ))}

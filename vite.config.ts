@@ -56,7 +56,7 @@ function formatVersionTaipei(timestampMs: number): string {
 
   const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
   const hour = map.hour === '24' ? '00' : map.hour;
-  return `v${map.year}${map.month}${map.day}${hour}${map.minute}`;
+  return `v${map.year}-${map.month}-${map.day} ${hour}${map.minute}`;
 }
 
 export default defineConfig({

@@ -45,7 +45,36 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8">
-      <section className="mb-6 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-teal-50 p-5 shadow-sm sm:p-6">
+      <section className="mb-6 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-700 to-emerald-700 p-6 text-white shadow-sm sm:p-8">
+        <div className="max-w-3xl space-y-3">
+          <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
+            免登入・免安裝 App・支援離線掃碼對答案
+          </span>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            學數研究｜國小數學練習題產生器
+          </h1>
+          <p className="text-sm leading-relaxed text-teal-50 sm:text-base">
+            專為國小學生與家長設計的 A4 學習單與線上練習工具。每張考卷自動附帶專屬特徵碼、Code 128 條碼與 QR Code，
+            列印後隨時用手機掃描就能離線產生對應解答卷，輕鬆批改不費力。
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <a
+              href="#/tools/vertical-add-sub"
+              className="inline-block rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-sm transition hover:bg-amber-300"
+            >
+              開始出題：直式加減
+            </a>
+            <a
+              href="#/ans"
+              className="inline-block rounded-xl bg-white/15 px-5 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+            >
+              手機掃碼對答案
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="mb-8 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-teal-50 p-5 shadow-sm sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-900">
@@ -106,35 +135,6 @@ export const HomePage: React.FC = () => {
             )}
             <span className="text-xs opacity-80">↗</span>
           </a>
-        </div>
-      </section>
-
-      <section className="mb-8 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-700 to-emerald-700 p-6 text-white shadow-sm sm:p-8">
-        <div className="max-w-3xl space-y-3">
-          <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
-            免登入・免安裝 App・支援離線掃碼對答案
-          </span>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            學數研究｜國小數學練習題產生器
-          </h1>
-          <p className="text-sm leading-relaxed text-teal-50 sm:text-base">
-            專為國小學生與家長設計的 A4 學習單與線上練習工具。每張考卷自動附帶專屬特徵碼、Code 128 條碼與 QR Code，
-            列印後隨時用手機掃描就能離線產生對應解答卷，輕鬆批改不費力。
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <a
-              href="#/tools/vertical-add-sub"
-              className="inline-block rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-sm transition hover:bg-amber-300"
-            >
-              開始出題：直式加減
-            </a>
-            <a
-              href="#/ans"
-              className="inline-block rounded-xl bg-white/15 px-5 py-2.5 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
-            >
-              手機掃碼對答案
-            </a>
-          </div>
         </div>
       </section>
 
