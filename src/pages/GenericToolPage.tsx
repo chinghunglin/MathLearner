@@ -28,7 +28,25 @@ interface GenericToolPageProps {
 }
 
 type AnswerPreviewMode = 'none' | 'compact' | 'sheet';
-type GenericCountMode = 'fill1' | 'custom';
+type GenericCountMode = 'fill1' | 'fill2' | 'fill3' | 'fill4' | 'fill5' | 'custom';
+
+const VALID_COUNT_MODES: readonly GenericCountMode[] = [
+  'fill1',
+  'fill2',
+  'fill3',
+  'fill4',
+  'fill5',
+  'custom',
+];
+
+function getFillPageNumber(mode: GenericCountMode): number {
+  if (mode === 'fill1') return 1;
+  if (mode === 'fill2') return 2;
+  if (mode === 'fill3') return 3;
+  if (mode === 'fill4') return 4;
+  if (mode === 'fill5') return 5;
+  return 0;
+}
 
 interface SavedGenericPrefs {
   mode: string;
@@ -71,8 +89,10 @@ function loadGenericPrefs(spec: ToolSpec, defaultShowAnswer: boolean): SavedGene
     return {
       mode: spec.modes.some((m) => m.value === p.mode) ? p.mode! : defaults.mode,
       level: spec.levels.some((l) => l.value === p.level) ? p.level! : defaults.level,
-      countMode: p.countMode === 'fill1' || p.countMode === 'custom' ? p.countMode : defaults.countMode,
-      count: typeof p.count === 'number' && p.count >= 1 && p.count <= 200 ? p.count : defaults.count,
+      countMode: VALID_COUNT_MODES.includes(p.countMode as GenericCountMode)
+        ? (p.countMode as GenericCountMode)
+        : defaults.countMode,
+      count: typeof p.count === 'number' && p.count >= 1 && p.count <= 500 ? p.count : defaults.count,
       title: typeof p.title === 'string' ? p.title : defaults.title,
       fontSize:
         p.fontSize === 'sm' || p.fontSize === 'md' || p.fontSize === 'lg' || p.fontSize === 'xl'
@@ -147,7 +167,9 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
         .perPage,
     [spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx],
   );
-  const effectiveCount = prefs.countMode === 'fill1' ? recommendedPerPage : prefs.count;
+  const fillPages = getFillPageNumber(prefs.countMode);
+  const effectiveCount =
+    fillPages > 0 ? Math.min(500, recommendedPerPage * fillPages) : prefs.count;
 
   const featureCode = useMemo(
     () =>
@@ -321,52 +343,44 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
               <label className="text-xs font-bold text-slate-600">題數設定</label>
               <span className="text-[11px] font-bold text-teal-700">共 {effectiveCount} 題</span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => updatePref('countMode', 'fill1')}
-                className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
-                  prefs.countMode === 'fill1'
-                    ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                填滿 1 頁（{recommendedPerPage}題）
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setPrefs((prev) => ({
-                    ...prev,
-                    countMode: 'custom',
-                    count: prev.countMode === 'fill1' ? recommendedPerPage : prev.count,
-                  }))
-                }
-                className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
-                  prefs.countMode === 'custom'
-                    ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                自訂題數
-              </button>
-            </div>
+            <select
+              value={prefs.countMode}
+              onChange={(e) => {
+                const nextMode = e.target.value as GenericCountMode;
+                setPrefs((prev) => ({
+                  ...prev,
+                  countMode: nextMode,
+                  count: nextMode === 'custom' ? effectiveCount : prev.count,
+                }));
+              }}
+              className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold"
+            >
+              {([1, 2, 3, 4, 5] as const).map((pages) => (
+                <option key={pages} value={`fill${pages}`}>
+                  填滿 {pages} 頁（{Math.min(500, recommendedPerPage * pages)} 題）
+                </option>
+              ))}
+              <option value="custom">自訂題數</option>
+            </select>
             {prefs.countMode === 'custom' && (
-              <input
-                type="number"
-                min={1}
-                max={200}
-                step={1}
-                value={prefs.count}
-                onChange={(e) => {
-                  const n = Number.parseInt(e.target.value, 10);
-                  if (Number.isInteger(n) && n >= 1 && n <= 200) {
-                    setPrefs((prev) => ({ ...prev, countMode: 'custom', count: n }));
-                  }
-                }}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm font-bold"
-                placeholder="輸入 1～200"
-              />
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  step={1}
+                  value={prefs.count}
+                  onChange={(e) => {
+                    const n = Number.parseInt(e.target.value, 10);
+                    if (Number.isInteger(n) && n >= 1 && n <= 500) {
+                      setPrefs((prev) => ({ ...prev, countMode: 'custom', count: n }));
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm font-bold"
+                  placeholder="輸入 1～500"
+                />
+                <span className="shrink-0 text-xs font-bold text-slate-500">題（1～500）</span>
+              </div>
             )}
           </div>
 

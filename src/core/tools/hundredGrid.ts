@@ -65,7 +65,7 @@ function generateHundredGrid(
   seed: number,
 ): GenericMathProblem[] {
   const rng = createMulberry32(seed);
-  const safeCount = Math.min(count, 10);
+  const safeCount = Math.min(count, 20);
   const list: GenericMathProblem[] = [];
   for (let i = 1; i <= safeCount; i += 1) {
     list.push(buildGridProblem(rng, mode, level, i));

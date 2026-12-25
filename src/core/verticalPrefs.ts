@@ -7,7 +7,7 @@
   WorksheetFontSize,
 } from './types';
 
-export type CountMode = 'fill1' | 'fill2' | 'fill3' | 'custom';
+export type CountMode = 'fill1' | 'fill2' | 'fill3' | 'fill4' | 'fill5' | 'custom';
 export type AnswerPreviewMode = 'none' | 'compact' | 'sheet';
 
 export interface VerticalToolPrefs {
@@ -79,7 +79,10 @@ export function sanitizeVerticalPrefs(raw: unknown): VerticalToolPrefs {
     fontSize: isOneOf(obj.fontSize, ['sm', 'md', 'lg', 'xl'] as const)
       ? obj.fontSize
       : defaults.fontSize,
-    countMode: isOneOf(obj.countMode, ['fill1', 'fill2', 'fill3', 'custom'] as const)
+    countMode: isOneOf(
+      obj.countMode,
+      ['fill1', 'fill2', 'fill3', 'fill4', 'fill5', 'custom'] as const,
+    )
       ? obj.countMode
       : defaults.countMode,
     customCountInput:

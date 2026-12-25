@@ -100,9 +100,12 @@ export function computePageCapacity(
   };
 }
 
-export function computeCountForPages(metrics: PageCapacityMetrics, pages: 1 | 2 | 3): number {
+export function computeCountForPages(
+  metrics: PageCapacityMetrics,
+  pages: 1 | 2 | 3 | 4 | 5,
+): number {
   const raw = metrics.perFirstPage + (pages - 1) * metrics.perContinuationPage;
-  return Math.min(200, Math.max(1, raw));
+  return Math.min(500, Math.max(1, raw));
 }
 
 export function paginateProblems(

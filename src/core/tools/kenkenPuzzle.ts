@@ -68,7 +68,7 @@ function generateKenKenProblems(
   const rng = createMulberry32(seed);
   const size = level === 'L1' ? 3 : 4;
   const allowMultiply = mode === 'M2';
-  const safeCount = Math.min(count, 60);
+  const safeCount = Math.min(count, 150);
   const list: GenericMathProblem[] = [];
 
   for (let i = 1; i <= safeCount; i += 1) {

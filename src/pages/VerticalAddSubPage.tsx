@@ -160,20 +160,16 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   );
 
   const effectiveCount = useMemo(() => {
-    if (countMode === 'fill1') {
-      return computeCountForPages(pageMetrics, 1);
-    }
-    if (countMode === 'fill2') {
-      return computeCountForPages(pageMetrics, 2);
-    }
-    if (countMode === 'fill3') {
-      return computeCountForPages(pageMetrics, 3);
-    }
+    if (countMode === 'fill1') return computeCountForPages(pageMetrics, 1);
+    if (countMode === 'fill2') return computeCountForPages(pageMetrics, 2);
+    if (countMode === 'fill3') return computeCountForPages(pageMetrics, 3);
+    if (countMode === 'fill4') return computeCountForPages(pageMetrics, 4);
+    if (countMode === 'fill5') return computeCountForPages(pageMetrics, 5);
     const parsed = Number.parseInt(customCountInput, 10);
     if (!Number.isInteger(parsed)) {
       return 20;
     }
-    return Math.min(200, Math.max(1, parsed));
+    return Math.min(500, Math.max(1, parsed));
   }, [countMode, pageMetrics, customCountInput]);
 
   const effectiveConfig = useMemo<VerticalAddSubConfig>(
@@ -371,43 +367,32 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
               <label className="text-xs font-bold text-slate-600">題數設定</label>
               <span className="text-[11px] font-bold text-teal-700">共 {effectiveCount} 題</span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  ['fill1', '填滿 1 頁'],
-                  ['fill2', '填滿 2 頁'],
-                  ['fill3', '填滿 3 頁'],
-                  ['custom', '自訂題數'],
-                ] as [CountMode, string][]
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setCountMode(mode)}
-                  className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
-                    countMode === mode
-                      ? 'bg-teal-700 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <select
+              value={countMode}
+              onChange={(e) => setCountMode(e.target.value as CountMode)}
+              className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold"
+            >
+              <option value="fill1">填滿 1 頁（{computeCountForPages(pageMetrics, 1)} 題）</option>
+              <option value="fill2">填滿 2 頁（{computeCountForPages(pageMetrics, 2)} 題）</option>
+              <option value="fill3">填滿 3 頁（{computeCountForPages(pageMetrics, 3)} 題）</option>
+              <option value="fill4">填滿 4 頁（{computeCountForPages(pageMetrics, 4)} 題）</option>
+              <option value="fill5">填滿 5 頁（{computeCountForPages(pageMetrics, 5)} 題）</option>
+              <option value="custom">自訂題數</option>
+            </select>
             {countMode === 'custom' && (
               <div className="mt-2 flex items-center gap-2">
                 <input
                   type="number"
                   min={1}
-                  max={200}
+                  max={500}
                   step={1}
                   inputMode="numeric"
                   value={customCountInput}
                   onChange={(e) => setCustomCountInput(e.target.value.replace(/[^\d]/g, '').slice(0, 3))}
                   className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold"
-                  placeholder="輸入 1～200"
+                  placeholder="輸入 1～500"
                 />
-                <span className="shrink-0 text-xs font-bold text-slate-500">題（1～200）</span>
+                <span className="shrink-0 text-xs font-bold text-slate-500">題（1～500）</span>
               </div>
             )}
           </div>

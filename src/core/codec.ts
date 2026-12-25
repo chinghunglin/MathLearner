@@ -54,7 +54,7 @@ function isValidDigitCount(value: number): value is DigitCount {
 }
 
 function isValidProblemCount(value: number): boolean {
-  return Number.isInteger(value) && value >= 1 && value <= 200;
+  return Number.isInteger(value) && value >= 1 && value <= 500;
 }
 
 export function encodeVerticalConfig(config: VerticalAddSubConfig): string {

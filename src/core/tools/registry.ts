@@ -93,7 +93,7 @@ export function decodeGenericCode(rawInput: string): DecodedGenericWorksheet | n
   const count = Number(countStr);
   const seed = Number.parseInt(seedHex, 16) >>> 0;
 
-  if (!spec || !Number.isInteger(count) || count < 1 || count > 200) {
+  if (!spec || !Number.isInteger(count) || count < 1 || count > 500) {
     return null;
   }
   const hasMode = spec.modes.some((m) => m.value === mode);
