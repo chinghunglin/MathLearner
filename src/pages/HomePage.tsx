@@ -1,4 +1,10 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
+import {
+  DailyMathCombo,
+  loadSavedGrade,
+  pickDailyMathCombo,
+  saveSelectedGrade,
+} from '../core/dailyRecommendation';
 import { MATH_TOOLS_CATALOG, MathToolItem } from '../data/toolsCatalog';
 
 const CATEGORIES: MathToolItem['category'][] = [
@@ -9,9 +15,100 @@ const CATEGORIES: MathToolItem['category'][] = [
   '各國特色教具',
 ];
 
+const GRADE_OPTIONS = [
+  { value: 1, label: '一年級' },
+  { value: 2, label: '二年級' },
+  { value: 3, label: '三年級' },
+  { value: 4, label: '四年級' },
+  { value: 5, label: '五年級' },
+  { value: 6, label: '六年級' },
+];
+
 export const HomePage: React.FC = () => {
+  const [grade, setGrade] = useState<number>(() => loadSavedGrade());
+  const [combo, setCombo] = useState<DailyMathCombo>(() => pickDailyMathCombo(loadSavedGrade()));
+
+  const handleGradeChange = (nextGrade: number) => {
+    setGrade(nextGrade);
+    saveSelectedGrade(nextGrade);
+    setCombo(pickDailyMathCombo(nextGrade));
+  };
+
+  const handleReroll = () => {
+    setCombo((prev) =>
+      pickDailyMathCombo(grade, {
+        standardId: prev.standardTool.id,
+        internationalId: prev.internationalTool.id,
+      }),
+    );
+  };
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-8">
+      <section className="mb-6 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-teal-50 p-5 shadow-sm sm:p-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-900">
+              今日數學遊戲菜單
+            </span>
+            <span className="text-xs font-semibold text-slate-500">
+              點擊任一項目即可另開新分頁開始訓練
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleReroll}
+            className="cursor-pointer rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-slate-700"
+          >
+            換一組隨機推薦
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 text-base font-extrabold text-slate-800 sm:text-lg">
+          <span>我</span>
+          <select
+            aria-label="選擇年級"
+            value={grade}
+            onChange={(e) => handleGradeChange(Number(e.target.value))}
+            className="cursor-pointer rounded-xl border-2 border-teal-600 bg-white px-3 py-1.5 text-base font-extrabold text-teal-800 shadow-xs focus:outline-none"
+          >
+            {GRADE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <span>，今天想來點</span>
+
+          <a
+            href={combo.standardTool.route}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-teal-600 bg-teal-700 px-4 py-1.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-teal-800 sm:text-base"
+          >
+            <span>{combo.standardTool.title}</span>
+            <span className="text-xs opacity-85">↗</span>
+          </a>
+
+          <span className="text-xl font-black text-amber-600">+</span>
+
+          <a
+            href={combo.internationalTool.route}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-amber-500 bg-amber-400 px-4 py-1.5 text-sm font-extrabold text-slate-900 shadow-xs transition hover:bg-amber-300 sm:text-base"
+          >
+            <span>{combo.internationalTool.title}</span>
+            {combo.internationalTool.countryRef && (
+              <span className="rounded bg-white/75 px-1.5 py-0.5 text-[11px] font-bold text-amber-950">
+                {combo.internationalTool.countryRef}
+              </span>
+            )}
+            <span className="text-xs opacity-80">↗</span>
+          </a>
+        </div>
+      </section>
+
       <section className="mb-8 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-700 to-emerald-700 p-6 text-white shadow-sm sm:p-8">
         <div className="max-w-3xl space-y-3">
           <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">
@@ -21,7 +118,7 @@ export const HomePage: React.FC = () => {
             學數研究｜國小數學練習題產生器
           </h1>
           <p className="text-sm leading-relaxed text-teal-50 sm:text-base">
-            專為國小學生與家長設計的 A4 學習單工具。每張考卷自動附帶專屬特徵碼、Code 128 條碼與 QR Code，
+            專為國小學生與家長設計的 A4 學習單與線上練習工具。每張考卷自動附帶專屬特徵碼、Code 128 條碼與 QR Code，
             列印後隨時用手機掃描就能離線產生對應解答卷，輕鬆批改不費力。
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
