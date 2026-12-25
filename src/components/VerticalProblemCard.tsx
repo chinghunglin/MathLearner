@@ -9,6 +9,11 @@ interface VerticalProblemCardProps {
   showAnswer: boolean;
   fontSizePx?: number;
   fixedDigitCols?: number;
+  practiceMode?: boolean;
+  userAnswer?: string;
+  graded?: boolean;
+  isCorrect?: boolean;
+  onUserAnswerChange?: (value: string) => void;
 }
 
 function toPaddedChars(value: number, totalCols: number): string[] {
@@ -47,6 +52,11 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
   showAnswer,
   fontSizePx = 18,
   fixedDigitCols,
+  practiceMode = false,
+  userAnswer = '',
+  graded = false,
+  isCorrect = false,
+  onUserAnswerChange,
 }) => {
   const digitCols =
     fixedDigitCols ?? Math.max(String(problem.a).length, String(problem.b).length);
@@ -83,6 +93,13 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
   const gridTemplate = isVertical
     ? `${indexColPx}px repeat(${totalCols}, ${cellPx}px)`
     : `repeat(${totalCols}, ${cellPx}px)`;
+
+  const showPracticeInput = practiceMode && !showAnswer;
+  const inputBorderClass = !graded
+    ? 'border-teal-400 bg-teal-50/40 text-slate-900 focus:border-teal-700 focus:bg-white'
+    : isCorrect
+      ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+      : 'border-rose-500 bg-rose-50 text-rose-700';
 
   return (
     <div className="flex flex-col py-0.5">
@@ -161,27 +178,57 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
 
           {/* Answer row */}
           {isVertical && <div style={rowHeightStyle} />}
-          <div
-            style={cellStyle}
-            className={`flex items-center justify-center ${
-              showAnswer && overflowAnsDigit ? 'font-bold text-rose-600' : ''
-            }`}
-          >
-            {showAnswer ? overflowAnsDigit : ''}
-          </div>
-          {paddedRowAns.map((ch, idx) => (
+          {showPracticeInput ? (
             <div
-              key={`ans-${idx}`}
-              style={cellStyle}
-              className={`${gridBorder} flex items-center justify-center ${
-                showAnswer ? 'font-bold text-rose-600' : ''
-              }`}
+              className="no-print flex items-center"
+              style={{ gridColumn: `span ${totalCols} / span ${totalCols}`, height: `${cellPx}px` }}
             >
-              {showAnswer ? ch : ''}
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label={`第 ${problem.index} 題答案`}
+                value={userAnswer}
+                onChange={(e) => onUserAnswerChange?.(e.target.value)}
+                placeholder="?"
+                style={{ fontSize: `${Math.max(13, Math.round(fontSizePx * 0.9))}px` }}
+                className={`h-full w-full rounded border-2 px-1.5 text-right font-mono font-bold tracking-widest focus:outline-none ${inputBorderClass}`}
+              />
             </div>
-          ))}
+          ) : (
+            <>
+              <div
+                style={cellStyle}
+                className={`flex items-center justify-center ${
+                  showAnswer && overflowAnsDigit ? 'font-bold text-rose-600' : ''
+                }`}
+              >
+                {showAnswer ? overflowAnsDigit : ''}
+              </div>
+              {paddedRowAns.map((ch, idx) => (
+                <div
+                  key={`ans-${idx}`}
+                  style={cellStyle}
+                  className={`${gridBorder} flex items-center justify-center ${
+                    showAnswer ? 'font-bold text-rose-600' : ''
+                  }`}
+                >
+                  {showAnswer ? ch : ''}
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
+
+      {showPracticeInput && graded && (
+        <div className="no-print mt-0.5 text-center text-[11px] font-bold">
+          {isCorrect ? (
+            <span className="text-emerald-600">✓ 正確</span>
+          ) : (
+            <span className="text-rose-600">✗ 正解：{problem.answer}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

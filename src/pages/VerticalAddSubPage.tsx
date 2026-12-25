@@ -1,6 +1,11 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { buildAnswerUrl, encodeVerticalConfig } from '../core/codec';
 import { computeCountForPages, computePageCapacity } from '../core/layoutMetrics';
+import {
+  computePracticeScore,
+  isNumericAnswerCorrect,
+  PracticeGradeSummary,
+} from '../core/practiceGrader';
 import { generateRandomSeed } from '../core/prng';
 import { SiteSettings } from '../core/settings';
 import {
@@ -20,6 +25,7 @@ import {
   WorksheetFontSize,
 } from '../core/types';
 import { generateVerticalProblems } from '../core/verticalAddSub';
+import { PracticeToolbar } from '../components/PracticeToolbar';
 import { WorksheetSheet } from '../components/WorksheetSheet';
 
 interface VerticalAddSubPageProps {
@@ -99,6 +105,9 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const [customCountInput, setCustomCountInput] = useState<string>(initialPrefs.customCountInput);
   const [answerView, setAnswerView] = useState<AnswerPreviewMode>(initialPrefs.answerView);
   const [printWithAnswer, setPrintWithAnswer] = useState<boolean>(initialPrefs.printWithAnswer);
+  const [practiceMode, setPracticeMode] = useState<boolean>(false);
+  const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
+  const [graded, setGraded] = useState<boolean>(false);
 
   useEffect(() => {
     saveVerticalPrefs({
@@ -170,6 +179,38 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const featureCode = useMemo(() => encodeVerticalConfig(effectiveConfig), [effectiveConfig]);
   const answerUrl = useMemo(() => buildAnswerUrl(qrBaseUrl, featureCode), [qrBaseUrl, featureCode]);
   const problems = useMemo(() => generateVerticalProblems(effectiveConfig), [effectiveConfig]);
+
+  useEffect(() => {
+    setUserAnswers({});
+    setGraded(false);
+  }, [featureCode]);
+
+  const gradeSummary = useMemo<PracticeGradeSummary>(() => {
+    let answered = 0;
+    let correct = 0;
+    for (const p of problems) {
+      const val = userAnswers[p.index] ?? '';
+      if (val.trim()) {
+        answered += 1;
+      }
+      if (isNumericAnswerCorrect(val, p.answer)) {
+        correct += 1;
+      }
+    }
+    return {
+      total: problems.length,
+      answered,
+      correct,
+      score: computePracticeScore(correct, problems.length),
+    };
+  }, [problems, userAnswers]);
+
+  const handleAnswerChange = (index: number, value: string) => {
+    setUserAnswers((prev) => ({ ...prev, [index]: value }));
+    if (graded) {
+      setGraded(false);
+    }
+  };
 
   const updateConfig = <K extends keyof VerticalAddSubConfig>(
     key: K,
@@ -476,6 +517,18 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
         </aside>
 
         <div className="min-w-0 flex-1 overflow-x-auto pb-10">
+          <PracticeToolbar
+            enabled={practiceMode}
+            graded={graded}
+            summary={gradeSummary}
+            onToggle={() => setPracticeMode((prev) => !prev)}
+            onGrade={() => setGraded(true)}
+            onClear={() => {
+              setUserAnswers({});
+              setGraded(false);
+            }}
+          />
+
           <WorksheetSheet
             title={title}
             config={effectiveConfig}
@@ -485,6 +538,11 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             showAnswer={false}
             fontSizePx={activeFontSizePx}
             colGapPx={colGapPx}
+            practiceMode={practiceMode}
+            userAnswers={userAnswers}
+            graded={graded}
+            score={graded ? gradeSummary.score : null}
+            onUserAnswerChange={handleAnswerChange}
           />
 
           {answerView === 'compact' && (

@@ -3,6 +3,7 @@ import {
   computePageCapacity,
   paginateProblems,
 } from '../core/layoutMetrics';
+import { isNumericAnswerCorrect } from '../core/practiceGrader';
 import { VerticalAddSubConfig, VerticalProblem } from '../core/types';
 import { BarcodeStrip } from './BarcodeStrip';
 import { Logo } from './Logo';
@@ -18,6 +19,11 @@ interface WorksheetSheetProps {
   fontSizePx?: number;
   colGapPx?: number;
   pageBreakBefore?: boolean;
+  practiceMode?: boolean;
+  userAnswers?: Record<number, string>;
+  graded?: boolean;
+  score?: number | null;
+  onUserAnswerChange?: (problemIndex: number, value: string) => void;
 }
 
 const OPERATION_LABELS: Record<VerticalAddSubConfig['operation'], string> = {
@@ -43,6 +49,11 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
   fontSizePx = 18,
   colGapPx = 6,
   pageBreakBefore = false,
+  practiceMode = false,
+  userAnswers,
+  graded = false,
+  score = null,
+  onUserAnswerChange,
 }) => {
   const maxDigits = Math.max(config.digitsA, config.digitsB);
   const metrics = computePageCapacity(maxDigits, fontSizePx, config.displayMode, colGapPx);
@@ -87,7 +98,14 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                       <span>班級：_______</span>
                       <span>姓名：___________</span>
                       <span>日期：___ / ___</span>
-                      <span>得分：______</span>
+                      <span>
+                        得分：
+                        {practiceMode && graded && score !== null ? (
+                          <span className="no-print font-extrabold text-rose-600">{score} 分</span>
+                        ) : (
+                          '______'
+                        )}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -120,17 +138,26 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                 columnGap: `${colGapPx}px`,
               }}
             >
-              {pageProblems.map((problem) => (
-                <VerticalProblemCard
-                  key={problem.index}
-                  problem={problem}
-                  displayMode={config.displayMode}
-                  showGrid={config.showGrid}
-                  showAnswer={showAnswer}
-                  fontSizePx={fontSizePx}
-                  fixedDigitCols={maxDigits}
-                />
-              ))}
+              {pageProblems.map((problem) => {
+                const userVal = userAnswers?.[problem.index] ?? '';
+                const correct = graded && isNumericAnswerCorrect(userVal, problem.answer);
+                return (
+                  <VerticalProblemCard
+                    key={problem.index}
+                    problem={problem}
+                    displayMode={config.displayMode}
+                    showGrid={config.showGrid}
+                    showAnswer={showAnswer}
+                    fontSizePx={fontSizePx}
+                    fixedDigitCols={maxDigits}
+                    practiceMode={practiceMode}
+                    userAnswer={userVal}
+                    graded={graded}
+                    isCorrect={correct}
+                    onUserAnswerChange={(val) => onUserAnswerChange?.(problem.index, val)}
+                  />
+                );
+              })}
             </div>
           </section>
         );

@@ -1,11 +1,17 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { buildAnswerUrl } from '../core/codec';
+import {
+  computePracticeScore,
+  isGenericAnswerCorrect,
+  PracticeGradeSummary,
+} from '../core/practiceGrader';
 import { generateRandomSeed } from '../core/prng';
 import { SiteSettings } from '../core/settings';
 import { encodeGenericConfig } from '../core/tools/registry';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { WorksheetFontSize } from '../core/types';
 import { GenericWorksheetSheet } from '../components/GenericWorksheetSheet';
+import { PracticeToolbar } from '../components/PracticeToolbar';
 
 interface GenericToolPageProps {
   spec: ToolSpec;
@@ -99,6 +105,9 @@ const CompactGenericAnswers: React.FC<{ problems: GenericMathProblem[]; featureC
 export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSettings }) => {
   const [prefs, setPrefs] = useState<SavedGenericPrefs>(() => loadGenericPrefs(spec));
   const [seed, setSeed] = useState<number>(() => generateRandomSeed());
+  const [practiceMode, setPracticeMode] = useState<boolean>(false);
+  const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
+  const [graded, setGraded] = useState<boolean>(false);
 
   useEffect(() => {
     setPrefs(loadGenericPrefs(spec));
@@ -133,6 +142,38 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
     () => spec.generate(prefs.mode, prefs.level, prefs.count, seed),
     [spec, prefs.mode, prefs.level, prefs.count, seed],
   );
+
+  useEffect(() => {
+    setUserAnswers({});
+    setGraded(false);
+  }, [featureCode]);
+
+  const gradeSummary = useMemo<PracticeGradeSummary>(() => {
+    let answered = 0;
+    let correct = 0;
+    for (const p of problems) {
+      const val = userAnswers[p.index] ?? '';
+      if (val.trim()) {
+        answered += 1;
+      }
+      if (isGenericAnswerCorrect(val, p.answerText)) {
+        correct += 1;
+      }
+    }
+    return {
+      total: problems.length,
+      answered,
+      correct,
+      score: computePracticeScore(correct, problems.length),
+    };
+  }, [problems, userAnswers]);
+
+  const handleAnswerChange = (index: number, value: string) => {
+    setUserAnswers((prev) => ({ ...prev, [index]: value }));
+    if (graded) {
+      setGraded(false);
+    }
+  };
 
   const modeLabel = spec.modes.find((m) => m.value === prefs.mode)?.label ?? '';
   const levelLabel = spec.levels.find((l) => l.value === prefs.level)?.label ?? '';
@@ -314,6 +355,20 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
         </aside>
 
         <div className="min-w-0 flex-1 overflow-x-auto pb-10">
+          {spec.code !== 'HG' && (
+            <PracticeToolbar
+              enabled={practiceMode}
+              graded={graded}
+              summary={gradeSummary}
+              onToggle={() => setPracticeMode((prev) => !prev)}
+              onGrade={() => setGraded(true)}
+              onClear={() => {
+                setUserAnswers({});
+                setGraded(false);
+              }}
+            />
+          )}
+
           <GenericWorksheetSheet
             spec={spec}
             title={prefs.title}
@@ -325,6 +380,11 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             showHeaderFields={prefs.showHeaderFields}
             fontSizePx={activeFontSizePx}
             colGapPx={siteSettings.worksheetColGapPx}
+            practiceMode={practiceMode}
+            userAnswers={userAnswers}
+            graded={graded}
+            score={graded ? gradeSummary.score : null}
+            onUserAnswerChange={handleAnswerChange}
           />
 
           {prefs.answerView === 'compact' && (

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { KenKenCage, ProblemVisual } from '../core/tools/toolTypes';
 
 interface InternationalVisualProps {
@@ -14,40 +14,128 @@ const HundredGridTable: React.FC<{
   grid: number[][];
   showAnswer: boolean;
 }> = ({ operator, colHeaders, rowHeaders, grid, showAnswer }) => {
+  const [interactive, setInteractive] = useState<boolean>(false);
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState<boolean>(false);
+
   const isCompact = colHeaders.length === 10;
   const cellCls = isCompact ? 'h-8 w-10 text-xs' : 'h-11 w-14 text-base';
+  const totalCells = rowHeaders.length * colHeaders.length;
+  const correctCells = checked
+    ? grid.reduce(
+        (acc, row, rIdx) =>
+          acc +
+          row.filter((val, cIdx) => (inputs[`${rIdx}-${cIdx}`] ?? '').trim() === String(val)).length,
+        0,
+      )
+    : 0;
+
   return (
-    <table className="mx-auto border-collapse font-mono font-bold text-slate-900">
-      <thead>
-        <tr>
-          <th className={`${cellCls} border-2 border-slate-800 bg-teal-50 text-teal-900`}>
-            {operator}
-          </th>
-          {colHeaders.map((c, idx) => (
-            <th key={`hc-${idx}`} className={`${cellCls} border-2 border-slate-800 bg-slate-100`}>
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rowHeaders.map((r, rIdx) => (
-          <tr key={`hr-${rIdx}`}>
-            <th className={`${cellCls} border-2 border-slate-800 bg-slate-100`}>{r}</th>
-            {grid[rIdx].map((val, cIdx) => (
-              <td
-                key={`cell-${rIdx}-${cIdx}`}
-                className={`${cellCls} border border-slate-400 text-center ${
-                  showAnswer ? 'text-rose-600' : ''
-                }`}
+    <div className="space-y-2">
+      {!showAnswer && (
+        <div className="no-print flex flex-wrap items-center justify-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setInteractive((prev) => !prev);
+              setChecked(false);
+            }}
+            className={`cursor-pointer rounded-lg px-3 py-1 font-bold ${
+              interactive
+                ? 'bg-teal-700 text-white'
+                : 'bg-teal-50 text-teal-800 ring-1 ring-teal-300'
+            }`}
+          >
+            {interactive ? '關閉本表線上填寫' : '開啟本表線上填寫'}
+          </button>
+          {interactive && (
+            <>
+              <button
+                type="button"
+                onClick={() => setChecked(true)}
+                className="cursor-pointer rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white"
               >
-                {showAnswer ? val : ''}
-              </td>
+                批改本表
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInputs({});
+                  setChecked(false);
+                }}
+                className="cursor-pointer rounded-lg bg-slate-100 px-3 py-1 font-bold text-slate-700"
+              >
+                清除
+              </button>
+              {checked && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-extrabold text-amber-900">
+                  答對 {correctCells} / {totalCells} 格
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      <table className="mx-auto border-collapse font-mono font-bold text-slate-900">
+        <thead>
+          <tr>
+            <th className={`${cellCls} border-2 border-slate-800 bg-teal-50 text-teal-900`}>
+              {operator}
+            </th>
+            {colHeaders.map((c, idx) => (
+              <th key={`hc-${idx}`} className={`${cellCls} border-2 border-slate-800 bg-slate-100`}>
+                {c}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rowHeaders.map((r, rIdx) => (
+            <tr key={`hr-${rIdx}`}>
+              <th className={`${cellCls} border-2 border-slate-800 bg-slate-100`}>{r}</th>
+              {grid[rIdx].map((val, cIdx) => {
+                const key = `${rIdx}-${cIdx}`;
+                const userVal = inputs[key] ?? '';
+                const ok = checked && userVal.trim() === String(val);
+                const cellBg =
+                  !interactive || !checked
+                    ? ''
+                    : ok
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-rose-50 text-rose-700';
+
+                return (
+                  <td
+                    key={`cell-${rIdx}-${cIdx}`}
+                    className={`${cellCls} border border-slate-400 text-center ${
+                      showAnswer ? 'text-rose-600' : cellBg
+                    }`}
+                  >
+                    {showAnswer ? (
+                      val
+                    ) : interactive ? (
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={userVal}
+                        onChange={(e) => {
+                          setInputs((prev) => ({ ...prev, [key]: e.target.value }));
+                          if (checked) setChecked(false);
+                        }}
+                        className="no-print h-full w-full bg-transparent text-center font-mono font-bold focus:bg-teal-50 focus:outline-none"
+                      />
+                    ) : (
+                      ''
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

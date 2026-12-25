@@ -1,4 +1,5 @@
 ﻿import React from 'react';
+import { isGenericAnswerCorrect } from '../core/practiceGrader';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { BarcodeStrip } from './BarcodeStrip';
 import { Logo } from './Logo';
@@ -16,6 +17,11 @@ interface GenericWorksheetSheetProps {
   fontSizePx: number;
   colGapPx: number;
   pageBreakBefore?: boolean;
+  practiceMode?: boolean;
+  userAnswers?: Record<number, string>;
+  graded?: boolean;
+  score?: number | null;
+  onUserAnswerChange?: (problemIndex: number, value: string) => void;
 }
 
 function getItemsPerPage(spec: ToolSpec, fontSizePx: number): number {
@@ -72,6 +78,15 @@ function resolveColsClass(preferredCols: number, fontSizePx: number): string {
   return 'grid-cols-4';
 }
 
+function getInputPlaceholder(specCode: ToolSpec['code']): string {
+  if (specCode === 'FD') return '例：3/4 或 1.25';
+  if (specCode === 'CT') return '例：3:05 或數字';
+  if (specCode === 'VM') return '例：24 或 12餘3';
+  if (specCode === 'NP') return '輸入頂層數字';
+  if (specCode === 'KK') return '例：123 / 231 / 312';
+  return '輸入答案';
+}
+
 export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
   spec,
   title,
@@ -84,6 +99,11 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
   fontSizePx,
   colGapPx,
   pageBreakBefore = false,
+  practiceMode = false,
+  userAnswers,
+  graded = false,
+  score = null,
+  onUserAnswerChange,
 }) => {
   const perPage = getItemsPerPage(spec, fontSizePx);
   const pages = chunkList(problems, perPage);
@@ -127,7 +147,14 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                       <span>班級：_______</span>
                       <span>姓名：___________</span>
                       <span>日期：___ / ___</span>
-                      <span>得分：______</span>
+                      <span>
+                        得分：
+                        {practiceMode && graded && score !== null ? (
+                          <span className="no-print font-extrabold text-rose-600">{score} 分</span>
+                        ) : (
+                          '______'
+                        )}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -159,6 +186,15 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
             >
               {pageProblems.map((p) => {
                 const isGraphic = p.visual.kind !== 'text';
+                const showPracticeInput = practiceMode && !showAnswer && p.visual.kind !== 'hundred-grid';
+                const userVal = userAnswers?.[p.index] ?? '';
+                const correct = graded && isGenericAnswerCorrect(userVal, p.answerText);
+                const inputBorder = !graded
+                  ? 'border-teal-400 bg-teal-50/40 text-slate-900 focus:border-teal-700 focus:bg-white'
+                  : correct
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                    : 'border-rose-500 bg-rose-50 text-rose-700';
+
                 return (
                   <div key={p.index} className="flex flex-col py-1">
                     <div className="flex items-start gap-1.5">
@@ -203,6 +239,29 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                               <div className="mt-0.5 text-[11px] font-sans font-medium text-amber-700">
                                 {p.detailText}
                               </div>
+                            )}
+                          </div>
+                        )}
+
+                        {showPracticeInput && (
+                          <div className="no-print mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+                            <input
+                              type="text"
+                              inputMode="text"
+                              aria-label={`第 ${p.index} 題作答`}
+                              value={userVal}
+                              onChange={(e) => onUserAnswerChange?.(p.index, e.target.value)}
+                              placeholder={getInputPlaceholder(spec.code)}
+                              className={`w-36 rounded-lg border-2 px-2 py-1 text-center font-mono text-sm font-bold focus:outline-none ${inputBorder}`}
+                            />
+                            {graded && (
+                              <span
+                                className={`text-xs font-bold ${
+                                  correct ? 'text-emerald-600' : 'text-rose-600'
+                                }`}
+                              >
+                                {correct ? '✓ 正確' : `✗ ${p.answerText}`}
+                              </span>
                             )}
                           </div>
                         )}
