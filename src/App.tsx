@@ -1,7 +1,9 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { loadSiteSettings, saveSiteSettings, SiteSettings } from './core/settings';
+import { getToolSpecById } from './core/tools/registry';
 import { Navbar } from './components/Navbar';
 import { AnswerLookupPage } from './pages/AnswerLookupPage';
+import { GenericToolPage } from './pages/GenericToolPage';
 import { HomePage } from './pages/HomePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { VerticalAddSubPage } from './pages/VerticalAddSubPage';
@@ -45,6 +47,8 @@ export const App: React.FC = () => {
   const isVerticalTool = path.startsWith('#/tools/vertical-add-sub');
   const isAnswerPage = path.startsWith('#/ans');
   const isSettingsPage = path.startsWith('#/settings');
+  const genericToolId = path.startsWith('#/tools/') ? path.slice('#/tools/'.length) : '';
+  const genericSpec = !isVerticalTool && genericToolId ? getToolSpecById(genericToolId) : null;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -53,6 +57,7 @@ export const App: React.FC = () => {
       {isVerticalTool && (
         <VerticalAddSubPage siteSettings={siteSettings} onUpdateSiteSettings={updateSiteSettings} />
       )}
+      {genericSpec && <GenericToolPage spec={genericSpec} siteSettings={siteSettings} />}
       {isAnswerPage && (
         <AnswerLookupPage
           initialCode={code}
@@ -63,7 +68,7 @@ export const App: React.FC = () => {
       {isSettingsPage && (
         <SettingsPage settings={siteSettings} onUpdate={updateSiteSettings} />
       )}
-      {!isVerticalTool && !isAnswerPage && !isSettingsPage && <HomePage />}
+      {!isVerticalTool && !genericSpec && !isAnswerPage && !isSettingsPage && <HomePage />}
     </div>
   );
 };

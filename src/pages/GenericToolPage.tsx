@@ -1,0 +1,355 @@
+﻿import React, { useEffect, useMemo, useState } from 'react';
+import { buildAnswerUrl } from '../core/codec';
+import { generateRandomSeed } from '../core/prng';
+import { SiteSettings } from '../core/settings';
+import { encodeGenericConfig } from '../core/tools/registry';
+import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
+import { WorksheetFontSize } from '../core/types';
+import { GenericWorksheetSheet } from '../components/GenericWorksheetSheet';
+
+interface GenericToolPageProps {
+  spec: ToolSpec;
+  siteSettings: SiteSettings;
+}
+
+type AnswerPreviewMode = 'none' | 'compact' | 'sheet';
+
+interface SavedGenericPrefs {
+  mode: string;
+  level: string;
+  count: number;
+  title: string;
+  fontSize: WorksheetFontSize;
+  showHeaderFields: boolean;
+  answerView: AnswerPreviewMode;
+  printWithAnswer: boolean;
+}
+
+const PANEL_WIDTH_CLASS: Record<WorksheetFontSize, string> = {
+  sm: 'lg:w-80',
+  md: 'lg:w-[352px]',
+  lg: 'lg:w-[392px]',
+  xl: 'lg:w-[432px]',
+};
+
+function loadGenericPrefs(spec: ToolSpec): SavedGenericPrefs {
+  const defaults: SavedGenericPrefs = {
+    mode: spec.defaultMode,
+    level: spec.defaultLevel,
+    count: spec.defaultCount,
+    title: spec.defaultSheetTitle,
+    fontSize: 'sm',
+    showHeaderFields: true,
+    answerView: 'sheet',
+    printWithAnswer: false,
+  };
+  if (typeof window === 'undefined') {
+    return defaults;
+  }
+  try {
+    const raw = window.localStorage.getItem(`math-learner-tool-prefs-${spec.code}`);
+    if (!raw) return defaults;
+    const p = JSON.parse(raw) as Partial<SavedGenericPrefs>;
+    return {
+      mode: spec.modes.some((m) => m.value === p.mode) ? p.mode! : defaults.mode,
+      level: spec.levels.some((l) => l.value === p.level) ? p.level! : defaults.level,
+      count: typeof p.count === 'number' && p.count >= 1 && p.count <= 200 ? p.count : defaults.count,
+      title: typeof p.title === 'string' ? p.title : defaults.title,
+      fontSize:
+        p.fontSize === 'sm' || p.fontSize === 'md' || p.fontSize === 'lg' || p.fontSize === 'xl'
+          ? p.fontSize
+          : defaults.fontSize,
+      showHeaderFields:
+        typeof p.showHeaderFields === 'boolean' ? p.showHeaderFields : defaults.showHeaderFields,
+      answerView:
+        p.answerView === 'none' || p.answerView === 'compact' || p.answerView === 'sheet'
+          ? p.answerView
+          : defaults.answerView,
+      printWithAnswer:
+        typeof p.printWithAnswer === 'boolean' ? p.printWithAnswer : defaults.printWithAnswer,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+const CompactGenericAnswers: React.FC<{ problems: GenericMathProblem[]; featureCode: string }> = ({
+  problems,
+  featureCode,
+}) => (
+  <div className="no-print mx-auto mt-6 max-w-[210mm] rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
+    <div className="mb-3 flex items-center justify-between border-b border-rose-100 pb-2">
+      <h3 className="text-base font-extrabold text-rose-700">精簡對答案清單</h3>
+      <span className="font-mono text-xs text-slate-500">{featureCode}</span>
+    </div>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+      {problems.map((p) => (
+        <div
+          key={p.index}
+          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+        >
+          <span className="font-semibold text-slate-500">#{p.index}</span>
+          <span className="truncate font-mono font-extrabold text-rose-600">{p.answerText}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSettings }) => {
+  const [prefs, setPrefs] = useState<SavedGenericPrefs>(() => loadGenericPrefs(spec));
+  const [seed, setSeed] = useState<number>(() => generateRandomSeed());
+
+  useEffect(() => {
+    setPrefs(loadGenericPrefs(spec));
+    setSeed(generateRandomSeed());
+  }, [spec]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(`math-learner-tool-prefs-${spec.code}`, JSON.stringify(prefs));
+    } catch {
+      /* Ignore storage errors */
+    }
+  }, [spec.code, prefs]);
+
+  const activeFontSizePx = siteSettings.worksheetFontScale[prefs.fontSize];
+  const featureCode = useMemo(
+    () =>
+      encodeGenericConfig({
+        code: spec.code,
+        mode: prefs.mode,
+        level: prefs.level,
+        count: prefs.count,
+        seed,
+      }),
+    [spec.code, prefs.mode, prefs.level, prefs.count, seed],
+  );
+  const answerUrl = useMemo(
+    () => buildAnswerUrl(siteSettings.qrBaseUrl, featureCode),
+    [siteSettings.qrBaseUrl, featureCode],
+  );
+  const problems = useMemo(
+    () => spec.generate(prefs.mode, prefs.level, prefs.count, seed),
+    [spec, prefs.mode, prefs.level, prefs.count, seed],
+  );
+
+  const modeLabel = spec.modes.find((m) => m.value === prefs.mode)?.label ?? '';
+  const levelLabel = spec.levels.find((l) => l.value === prefs.level)?.label ?? '';
+  const subtitle = `${modeLabel}・${levelLabel}・共 ${prefs.count} 題`;
+
+  const updatePref = <K extends keyof SavedGenericPrefs>(key: K, val: SavedGenericPrefs[K]) => {
+    setPrefs((prev) => ({ ...prev, [key]: val }));
+  };
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-4 py-6">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <aside
+          data-ui-font={siteSettings.uiFontSize}
+          className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h1 className="text-lg font-extrabold text-slate-900">{spec.title}</h1>
+            <button
+              type="button"
+              onClick={() => setSeed(generateRandomSeed())}
+              className="cursor-pointer rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+            >
+              換新題目
+            </button>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600">練習題型</label>
+            <div className="grid grid-cols-1 gap-1.5">
+              {spec.modes.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => updatePref('mode', m.value)}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-left text-xs font-bold ${
+                    prefs.mode === m.value
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600">難度等級</label>
+            <select
+              value={prefs.level}
+              onChange={(e) => updatePref('level', e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold"
+            >
+              {spec.levels.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-600">總題數（1～200）</label>
+            <input
+              type="number"
+              min={1}
+              max={200}
+              step={1}
+              value={prefs.count}
+              onChange={(e) => {
+                const n = Number.parseInt(e.target.value, 10);
+                if (Number.isInteger(n) && n >= 1 && n <= 200) {
+                  updatePref('count', n);
+                }
+              }}
+              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600">
+              題目字體大小（{activeFontSizePx}px）
+            </label>
+            <div className="grid grid-cols-4 gap-1">
+              {(
+                [
+                  ['sm', '小'],
+                  ['md', '中'],
+                  ['lg', '大'],
+                  ['xl', '特大'],
+                ] as [WorksheetFontSize, string][]
+              ).map(([size, label]) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => updatePref('fontSize', size)}
+                  className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
+                    prefs.fontSize === size
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-600">考卷標題</label>
+            <input
+              type="text"
+              value={prefs.title}
+              onChange={(e) => updatePref('title', e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+            />
+          </div>
+
+          <div className="space-y-2 text-xs font-semibold text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={prefs.showHeaderFields}
+                onChange={(e) => updatePref('showHeaderFields', e.target.checked)}
+                className="h-4 w-4 accent-teal-700"
+              />
+              列印班級 / 姓名 / 日期 / 得分欄
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={prefs.printWithAnswer}
+                onChange={(e) => updatePref('printWithAnswer', e.target.checked)}
+                className="h-4 w-4 accent-teal-700"
+              />
+              列印時同時附帶紙本解答卷
+            </label>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600">網頁答案預覽模式</label>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  ['none', '隱藏'],
+                  ['compact', '精簡清單'],
+                  ['sheet', '完整答案卷'],
+                ] as [AnswerPreviewMode, string][]
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => updatePref('answerView', mode)}
+                  className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
+                    prefs.answerView === mode
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="w-full cursor-pointer rounded-xl bg-teal-700 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-teal-800"
+            >
+              A4 列印 / 另存 PDF
+            </button>
+            <div className="rounded-lg bg-slate-100 p-2.5 text-center font-mono text-xs font-bold text-slate-700">
+              {featureCode}
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1 overflow-x-auto pb-10">
+          <GenericWorksheetSheet
+            spec={spec}
+            title={prefs.title}
+            subtitle={subtitle}
+            problems={problems}
+            featureCode={featureCode}
+            answerUrl={answerUrl}
+            showAnswer={false}
+            showHeaderFields={prefs.showHeaderFields}
+            fontSizePx={activeFontSizePx}
+            colGapPx={siteSettings.worksheetColGapPx}
+          />
+
+          {prefs.answerView === 'compact' && (
+            <CompactGenericAnswers problems={problems} featureCode={featureCode} />
+          )}
+
+          {(prefs.answerView === 'sheet' || prefs.printWithAnswer) && (
+            <div className={prefs.printWithAnswer ? '' : 'no-print'}>
+              <GenericWorksheetSheet
+                spec={spec}
+                title={prefs.title}
+                subtitle={subtitle}
+                problems={problems}
+                featureCode={featureCode}
+                answerUrl={answerUrl}
+                showAnswer
+                showHeaderFields={prefs.showHeaderFields}
+                fontSizePx={activeFontSizePx}
+                colGapPx={siteSettings.worksheetColGapPx}
+                pageBreakBefore
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

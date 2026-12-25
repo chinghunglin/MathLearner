@@ -1,7 +1,13 @@
 ﻿import React from 'react';
 import { MATH_TOOLS_CATALOG, MathToolItem } from '../data/toolsCatalog';
 
-const CATEGORIES: MathToolItem['category'][] = ['基礎計算', '進階運算', '量感與生活', '幾何與統計'];
+const CATEGORIES: MathToolItem['category'][] = [
+  '基礎計算',
+  '進階運算',
+  '量感與生活',
+  '幾何與統計',
+  '各國特色教具',
+];
 
 export const HomePage: React.FC = () => {
   return (
@@ -57,10 +63,17 @@ export const HomePage: React.FC = () => {
                     }`}
                   >
                     <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
-                          {tool.gradeRange}
-                        </span>
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
+                            {tool.gradeRange}
+                          </span>
+                          {tool.countryRef && (
+                            <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                              參考：{tool.countryRef}
+                            </span>
+                          )}
+                        </div>
                         <span
                           className={`rounded-md px-2 py-0.5 text-xs font-bold ${
                             tool.ready

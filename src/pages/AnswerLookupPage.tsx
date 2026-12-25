@@ -1,8 +1,12 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { buildAnswerUrl, decodeVerticalCode } from '../core/codec';
+import { decodeGenericCode } from '../core/tools/registry';
+import { GenericMathProblem } from '../core/tools/toolTypes';
 import { VerticalProblem, WorksheetFontSize } from '../core/types';
 import { generateVerticalProblems } from '../core/verticalAddSub';
 import { CodeScannerModal } from '../components/CodeScannerModal';
+import { GenericWorksheetSheet } from '../components/GenericWorksheetSheet';
+import { MathVisualRenderer } from '../components/MathVisualRenderers';
 import { VerticalProblemCard } from '../components/VerticalProblemCard';
 import { WorksheetSheet } from '../components/WorksheetSheet';
 
@@ -13,6 +17,13 @@ interface AnswerLookupPageProps {
 }
 
 type AnswerDisplayTab = 'compact' | 'sheet';
+
+function getCurrentOriginBase(): string {
+  if (typeof window === 'undefined') {
+    return 'https://math-learner.local';
+  }
+  return `${window.location.origin}${window.location.pathname.replace(/\/index\.html$/, '')}`;
+}
 
 export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
   initialCode,
@@ -32,36 +43,51 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
     }
   }, [initialCode]);
 
-  const decoded = useMemo(() => decodeVerticalCode(activeCode), [activeCode]);
-  const problems = useMemo<VerticalProblem[]>(
-    () => (decoded ? generateVerticalProblems(decoded.config) : []),
-    [decoded],
+  const decodedVertical = useMemo(() => decodeVerticalCode(activeCode), [activeCode]);
+  const decodedGeneric = useMemo(
+    () => (decodedVertical ? null : decodeGenericCode(activeCode)),
+    [activeCode, decodedVertical],
   );
 
-  const answerUrl = useMemo(() => {
-    if (!decoded) {
-      return '';
-    }
-    const base =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname.replace(/\/index\.html$/, '')}`
-        : 'https://math-learner.local';
-    return buildAnswerUrl(base, decoded.featureCode);
-  }, [decoded]);
+  const verticalProblems = useMemo<VerticalProblem[]>(
+    () => (decodedVertical ? generateVerticalProblems(decodedVertical.config) : []),
+    [decodedVertical],
+  );
+
+  const genericProblems = useMemo<GenericMathProblem[]>(
+    () =>
+      decodedGeneric
+        ? decodedGeneric.spec.generate(
+            decodedGeneric.config.mode,
+            decodedGeneric.config.level,
+            decodedGeneric.config.count,
+            decodedGeneric.config.seed,
+          )
+        : [],
+    [decodedGeneric],
+  );
+
+  const featureCode = decodedVertical?.featureCode ?? decodedGeneric?.featureCode ?? '';
+  const hasValidResult = Boolean(decodedVertical || decodedGeneric);
+  const answerUrl = useMemo(
+    () => (featureCode ? buildAnswerUrl(getCurrentOriginBase(), featureCode) : ''),
+    [featureCode],
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setActiveCode(inputCode);
-    const parsed = decodeVerticalCode(inputCode);
-    if (parsed) {
-      onCodeChange(parsed.featureCode);
+    const parsedCode =
+      decodeVerticalCode(inputCode)?.featureCode ?? decodeGenericCode(inputCode)?.featureCode;
+    if (parsedCode) {
+      onCodeChange(parsedCode);
     }
   };
 
-  const handleDetected = (featureCode: string) => {
-    setInputCode(featureCode);
-    setActiveCode(featureCode);
-    onCodeChange(featureCode);
+  const handleDetected = (code: string) => {
+    setInputCode(code);
+    setActiveCode(code);
+    onCodeChange(code);
   };
 
   return (
@@ -74,7 +100,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
           <div>
             <h1 className="text-xl font-extrabold text-slate-900">掃碼 / 特徵碼對答案</h1>
             <p className="text-xs text-slate-500">
-              純本機確定性演算法計算，支援離線掃描 QR Code、Code 128 條碼或手動輸入特徵碼。
+              純本機確定性演算法計算，支援離線掃描全部 17 種數學工具的 QR Code 與 Code 128 條碼。
             </p>
           </div>
           <button
@@ -91,7 +117,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
             type="text"
             value={inputCode}
             onChange={(e) => setInputCode(e.target.value)}
-            placeholder="輸入特徵碼（例如 V1-VA-M22AV-20-8F3A9C12）或貼上 QR 網址"
+            placeholder="輸入特徵碼（例如 V1-VA-... 或 V1-VM-...）或貼上 QR 網址"
             className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-teal-600 focus:outline-none"
           />
           <button
@@ -102,14 +128,14 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
           </button>
         </form>
 
-        {activeCode && !decoded && (
+        {activeCode && !hasValidResult && (
           <div className="mt-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700">
-            無法辨識此特徵碼，請確認格式（例如 V1-VA-M22AV-20-8F3A9C12）是否完整。
+            無法辨識此特徵碼，請確認格式是否完整。
           </div>
         )}
       </section>
 
-      {decoded && (
+      {hasValidResult && (
         <>
           <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex rounded-xl bg-slate-200 p-1">
@@ -129,7 +155,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                   displayTab === 'sheet' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'
                 }`}
               >
-                完整直式答案卷
+                完整答案卷
               </button>
             </div>
 
@@ -144,19 +170,18 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
             )}
           </div>
 
-          {displayTab === 'compact' ? (
+          {decodedVertical && displayTab === 'compact' && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <span className="text-sm font-extrabold text-slate-800">
-                  共 {problems.length} 題（點擊任一題可展開直式過程與進退位標記）
+                  直式加減・共 {verticalProblems.length} 題（點擊展開直式過程）
                 </span>
                 <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-600">
-                  {decoded.featureCode}
+                  {featureCode}
                 </span>
               </div>
-
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {problems.map((problem) => {
+                {verticalProblems.map((problem) => {
                   const isExpanded = expandedIndex === problem.index;
                   return (
                     <div
@@ -180,7 +205,6 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                           {problem.answer}
                         </span>
                       </button>
-
                       {isExpanded && (
                         <div className="border-t border-slate-200 bg-white p-3">
                           <VerticalProblemCard
@@ -196,15 +220,88 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                 })}
               </div>
             </section>
-          ) : (
+          )}
+
+          {decodedVertical && displayTab === 'sheet' && (
             <div className="overflow-x-auto pb-8">
               <WorksheetSheet
                 title="國小數學直式加減練習卷"
-                config={decoded.config}
-                problems={problems}
-                featureCode={decoded.featureCode}
+                config={decodedVertical.config}
+                problems={verticalProblems}
+                featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
+              />
+            </div>
+          )}
+
+          {decodedGeneric && displayTab === 'compact' && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <span className="text-sm font-extrabold text-slate-800">
+                  {decodedGeneric.spec.title}・共 {genericProblems.length} 題
+                </span>
+                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-600">
+                  {featureCode}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {genericProblems.map((p) => {
+                  const isExpanded = expandedIndex === p.index;
+                  return (
+                    <div
+                      key={p.index}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 transition hover:border-teal-300"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedIndex(isExpanded ? null : p.index)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-teal-100 px-1.5 text-xs font-extrabold text-teal-800">
+                            {p.index}
+                          </span>
+                          <span className="truncate text-sm font-semibold text-slate-700">
+                            {p.prompt}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-mono text-sm font-extrabold text-rose-600">
+                          {p.answerText}
+                        </span>
+                      </button>
+                      {isExpanded && (p.visual.kind !== 'text' || p.detailText) && (
+                        <div className="border-t border-slate-200 bg-white p-3 text-center">
+                          {p.visual.kind !== 'text' && (
+                            <MathVisualRenderer visual={p.visual} showAnswer fontSizePx={18} />
+                          )}
+                          {p.detailText && (
+                            <p className="mt-1 text-xs font-semibold text-amber-700">
+                              {p.detailText}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {decodedGeneric && displayTab === 'sheet' && (
+            <div className="overflow-x-auto pb-8">
+              <GenericWorksheetSheet
+                spec={decodedGeneric.spec}
+                title={decodedGeneric.spec.defaultSheetTitle}
+                subtitle={`共 ${genericProblems.length} 題`}
+                problems={genericProblems}
+                featureCode={featureCode}
+                answerUrl={answerUrl}
+                showAnswer
+                showHeaderFields
+                fontSizePx={18}
+                colGapPx={12}
               />
             </div>
           )}

@@ -46,6 +46,8 @@ const CHAR_TO_DM: Record<string, DisplayMode> = {
 };
 
 const FEATURE_CODE_REGEX = /V1-VA-[ASM][1-4]{2}[ANRC][VH]-\d{2,3}-[0-9A-F]{8}/i;
+const ANY_TOOL_CODE_REGEX =
+  /V1-(?:VA-[ASM][1-4]{2}[ANRC][VH]|(?:VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP)-M[1-4]L[1-3])-\d{2,3}-[0-9A-F]{8}/i;
 
 function isValidDigitCount(value: number): value is DigitCount {
   return value >= 1 && value <= 4;
@@ -69,12 +71,14 @@ export function extractFeatureCode(rawInput: string): string | null {
   if (!trimmed) {
     return null;
   }
-  const match = trimmed.toUpperCase().match(FEATURE_CODE_REGEX);
+  const match = trimmed.toUpperCase().match(ANY_TOOL_CODE_REGEX);
   return match ? match[0] : null;
 }
 
 export function decodeVerticalCode(rawInput: string): DecodedWorksheet | null {
-  const featureCode = extractFeatureCode(rawInput);
+  const trimmed = rawInput.trim().toUpperCase();
+  const match = trimmed.match(FEATURE_CODE_REGEX);
+  const featureCode = match ? match[0] : null;
   if (!featureCode) {
     return null;
   }
