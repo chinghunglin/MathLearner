@@ -1,7 +1,11 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildAnswerUrl, encodeVerticalConfig } from '../core/codec';
 import { computeCountForPages, computePageCapacity } from '../core/layoutMetrics';
-import { focusFirstPracticeInput, handlePracticeEnterKey } from '../core/practiceFocus';
+import {
+  focusFirstPracticeInput,
+  focusNextEmptyPracticeInput,
+  handlePracticeEnterKey,
+} from '../core/practiceFocus';
 import {
   computePracticeScore,
   GradeMode,
@@ -538,6 +542,10 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             summary={gradeSummary}
             onToggle={() => setPracticeMode((prev) => !prev)}
             onPartialGrade={() => setGradeMode('partial')}
+            onResumePractice={() => {
+              setGradeMode('none');
+              requestAnimationFrame(() => focusNextEmptyPracticeInput(practiceAreaRef.current));
+            }}
             onFullGrade={() => setGradeMode('full')}
             onClear={() => {
               setUserAnswers({});

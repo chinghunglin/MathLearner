@@ -1,6 +1,10 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildAnswerUrl } from '../core/codec';
-import { focusFirstPracticeInput, handlePracticeEnterKey } from '../core/practiceFocus';
+import {
+  focusFirstPracticeInput,
+  focusNextEmptyPracticeInput,
+  handlePracticeEnterKey,
+} from '../core/practiceFocus';
 import {
   computePracticeScore,
   getProblemCellSpecs,
@@ -423,6 +427,10 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             summary={gradeSummary}
             onToggle={() => setPracticeMode((prev) => !prev)}
             onPartialGrade={() => setGradeMode('partial')}
+            onResumePractice={() => {
+              setGradeMode('none');
+              requestAnimationFrame(() => focusNextEmptyPracticeInput(practiceAreaRef.current));
+            }}
             onFullGrade={() => setGradeMode('full')}
             onClear={() => {
               setUserAnswers({});

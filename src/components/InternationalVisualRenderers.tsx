@@ -646,6 +646,7 @@ const NumberPyramidView: React.FC<
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
+  const isTopDownReverse = masked[0]?.[0] === false;
   const brickH = Math.max(30, Math.round(fontSizePx * 1.9));
   const brickW = Math.max(44, Math.round(fontSizePx * 2.75));
   const hintPx = Math.max(9, Math.round(fontSizePx * 0.52));
@@ -659,8 +660,9 @@ const NumberPyramidView: React.FC<
             const key = `${problemIndex}:p_${rIdx}_${cIdx}`;
             const userVal = cellAnswers?.[key] ?? '';
             const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, val);
-            /* Bottom-up, left-to-right focus order for natural elementary addition flow */
-            const practiceOrder = problemIndex * 100 + (rows.length - 1 - rIdx) * 10 + cIdx;
+            /* Reverse puzzle solves top-down; standard addition solves bottom-up */
+            const rowPriority = isTopDownReverse ? rIdx : rows.length - 1 - rIdx;
+            const practiceOrder = problemIndex * 100 + rowPriority * 10 + cIdx;
 
             return (
               <div

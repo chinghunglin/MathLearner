@@ -7,6 +7,7 @@ interface PracticeToolbarProps {
   summary: PracticeGradeSummary;
   onToggle: () => void;
   onPartialGrade: () => void;
+  onResumePractice: () => void;
   onFullGrade: () => void;
   onClear: () => void;
 }
@@ -17,10 +18,12 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
   summary,
   onToggle,
   onPartialGrade,
+  onResumePractice,
   onFullGrade,
   onClear,
 }) => {
   const unit = summary.unitLabel ?? '題';
+  const isPartial = gradeMode === 'partial';
 
   return (
     <div className="no-print mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-white px-4 py-2.5 shadow-sm">
@@ -43,9 +46,9 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
           </span>
         )}
 
-        {enabled && gradeMode === 'partial' && (
+        {enabled && isPartial && (
           <span className="rounded-full bg-sky-100 px-3 py-0.5 text-xs font-extrabold text-sky-900">
-            暫時批改：已填 {summary.answered} {unit} 中答對 {summary.correct} {unit}（可繼續作答）
+            已填{summary.answered}{unit}，對了{summary.correct}{unit}
           </span>
         )}
 
@@ -60,10 +63,12 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onPartialGrade}
-            className="cursor-pointer rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-sky-700"
+            onClick={isPartial ? onResumePractice : onPartialGrade}
+            className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold text-white ${
+              isPartial ? 'bg-amber-600 hover:bg-amber-700' : 'bg-sky-600 hover:bg-sky-700'
+            }`}
           >
-            暫時批改
+            {isPartial ? '繼續作答' : '暫時批改'}
           </button>
           <button
             type="button"

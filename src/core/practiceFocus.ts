@@ -29,6 +29,20 @@ export function focusFirstPracticeInput(container: HTMLElement | null): void {
   }
 }
 
+export function focusNextEmptyPracticeInput(container: HTMLElement | null): void {
+  if (!container) {
+    return;
+  }
+  const inputs = collectOrderedInputs(container);
+  if (inputs.length === 0) {
+    return;
+  }
+  const firstEmpty = inputs.find((el) => el.value.trim() === '');
+  const target = firstEmpty ?? inputs[0];
+  target.focus();
+  target.select();
+}
+
 export function handlePracticeEnterKey(
   event: React.KeyboardEvent<HTMLElement>,
   container: HTMLElement | null,
