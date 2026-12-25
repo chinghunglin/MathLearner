@@ -6,6 +6,7 @@ import { AnswerLookupPage } from './pages/AnswerLookupPage';
 import { GenericToolPage } from './pages/GenericToolPage';
 import { HomePage } from './pages/HomePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ToolGuidePage } from './pages/ToolGuidePage';
 import { VerticalAddSubPage } from './pages/VerticalAddSubPage';
 
 interface ParsedHash {
@@ -47,6 +48,8 @@ export const App: React.FC = () => {
   const isVerticalTool = path.startsWith('#/tools/vertical-add-sub');
   const isAnswerPage = path.startsWith('#/ans');
   const isSettingsPage = path.startsWith('#/settings');
+  const isGuidePage = path.startsWith('#/guide/');
+  const guideToolId = isGuidePage ? path.slice('#/guide/'.length) : '';
   const genericToolId = path.startsWith('#/tools/') ? path.slice('#/tools/'.length) : '';
   const genericSpec = !isVerticalTool && genericToolId ? getToolSpecById(genericToolId) : null;
 
@@ -58,6 +61,7 @@ export const App: React.FC = () => {
         <VerticalAddSubPage siteSettings={siteSettings} onUpdateSiteSettings={updateSiteSettings} />
       )}
       {genericSpec && <GenericToolPage spec={genericSpec} siteSettings={siteSettings} />}
+      {isGuidePage && <ToolGuidePage toolId={guideToolId} />}
       {isAnswerPage && (
         <AnswerLookupPage
           initialCode={code}
@@ -68,7 +72,9 @@ export const App: React.FC = () => {
       {isSettingsPage && (
         <SettingsPage settings={siteSettings} onUpdate={updateSiteSettings} />
       )}
-      {!isVerticalTool && !genericSpec && !isAnswerPage && !isSettingsPage && <HomePage />}
+      {!isVerticalTool && !genericSpec && !isGuidePage && !isAnswerPage && !isSettingsPage && (
+        <HomePage />
+      )}
     </div>
   );
 };

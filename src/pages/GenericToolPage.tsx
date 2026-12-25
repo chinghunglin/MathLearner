@@ -18,6 +18,7 @@ import { SiteSettings } from '../core/settings';
 import { encodeGenericConfig } from '../core/tools/registry';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { WorksheetFontSize } from '../core/types';
+import { getInternationalGuideById } from '../data/internationalGuides';
 import { GenericWorksheetSheet, resolveGenericLayout } from '../components/GenericWorksheetSheet';
 import { PracticeToolbar } from '../components/PracticeToolbar';
 
@@ -231,6 +232,7 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   const modeLabel = spec.modes.find((m) => m.value === prefs.mode)?.label ?? '';
   const levelLabel = spec.levels.find((l) => l.value === prefs.level)?.label ?? '';
   const subtitle = `${modeLabel}・${levelLabel}・共 ${prefs.count} 題`;
+  const internationalGuide = getInternationalGuideById(spec.id);
 
   const updatePref = <K extends keyof SavedGenericPrefs>(key: K, val: SavedGenericPrefs[K]) => {
     setPrefs((prev) => ({ ...prev, [key]: val }));
@@ -243,15 +245,29 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
           data-ui-font={siteSettings.uiFontSize}
           className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
         >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h1 className="text-lg font-extrabold text-slate-900">{spec.title}</h1>
-            <button
-              type="button"
-              onClick={() => setSeed(generateRandomSeed())}
-              className="cursor-pointer rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-            >
-              換新題目
-            </button>
+          <div className="border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="text-lg font-extrabold text-slate-900">{spec.title}</h1>
+              <button
+                type="button"
+                onClick={() => setSeed(generateRandomSeed())}
+                className="shrink-0 cursor-pointer rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+              >
+                換新題目
+              </button>
+            </div>
+
+            {internationalGuide && (
+              <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs leading-relaxed text-amber-950">
+                <p className="font-medium">{internationalGuide.shortRule}</p>
+                <a
+                  href={`#/guide/${internationalGuide.toolId}`}
+                  className="mt-1.5 inline-flex items-center gap-1 font-extrabold text-teal-800 underline decoration-teal-500/60 underline-offset-2 hover:text-teal-950"
+                >
+                  一步一步玩法說明 →
+                </a>
+              </div>
+            )}
           </div>
 
           <div>

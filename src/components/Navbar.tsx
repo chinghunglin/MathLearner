@@ -32,7 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentRoute }) => {
           <Logo />
         </a>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2">
+        <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {NAV_ITEMS.map((item) => {
             const active = isRouteActive(currentRoute, item.route);
             return (
@@ -49,6 +49,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentRoute }) => {
               </a>
             );
           })}
+          <span
+            title="最後更新版本（台灣時間）"
+            className="ml-1 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-500"
+          >
+            {__APP_VERSION__}
+          </span>
         </nav>
       </div>
     </header>
