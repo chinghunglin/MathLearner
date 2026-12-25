@@ -45,6 +45,11 @@ export const App: React.FC = () => {
   };
 
   const { path, code } = parseHashRoute(hash);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [path]);
+
   const isVerticalTool = path.startsWith('#/tools/vertical-add-sub');
   const isAnswerPage = path.startsWith('#/ans');
   const isSettingsPage = path.startsWith('#/settings');

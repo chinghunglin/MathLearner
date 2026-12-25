@@ -12,6 +12,47 @@ export interface PageCapacityMetrics {
   rowsContinuationPage: number;
   perFirstPage: number;
   perContinuationPage: number;
+  cardWidthPx: number;
+  cardHeightPx: number;
+}
+
+export interface BalancedGapInput {
+  pageItemCount: number;
+  cols: number;
+  itemWidthPx: number;
+  itemHeightPx: number;
+  availableWidthPx: number;
+  availableHeightPx: number;
+  minColGapPx: number;
+  minRowGapPx?: number;
+  maxRowGapPx?: number;
+}
+
+export interface BalancedGaps {
+  actualCols: number;
+  actualRows: number;
+  colGapPx: number;
+  rowGapPx: number;
+}
+
+export function computeBalancedPageGaps(input: BalancedGapInput): BalancedGaps {
+  const safeCount = Math.max(1, input.pageItemCount);
+  const actualCols = Math.max(1, Math.min(input.cols, safeCount));
+  const actualRows = Math.max(1, Math.ceil(safeCount / actualCols));
+  const minRowGap = input.minRowGapPx ?? 6;
+  const maxRowGap = input.maxRowGapPx ?? 96;
+
+  const freeWidth = Math.max(0, input.availableWidthPx - actualCols * input.itemWidthPx);
+  const colGapPx =
+    actualCols > 1
+      ? Math.max(input.minColGapPx, Math.floor(freeWidth / (actualCols - 1)))
+      : 0;
+
+  const freeHeight = Math.max(0, input.availableHeightPx - actualRows * input.itemHeightPx);
+  const rawRowGap = actualRows > 1 ? Math.floor(freeHeight / (actualRows - 1)) : minRowGap;
+  const rowGapPx = Math.min(maxRowGap, Math.max(minRowGap, rawRowGap));
+
+  return { actualCols, actualRows, colGapPx, rowGapPx };
 }
 
 export function computeDigitCellPx(fontSizePx: number): number {
@@ -54,6 +95,8 @@ export function computePageCapacity(
     rowsContinuationPage,
     perFirstPage: cols * rowsFirstPage,
     perContinuationPage: cols * rowsContinuationPage,
+    cardWidthPx: estimatedCardWidth,
+    cardHeightPx,
   };
 }
 

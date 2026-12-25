@@ -167,7 +167,7 @@ const CherryDecompView: React.FC<
         <line x1="33" y1="0" x2="14" y2="18" stroke="#0f766e" strokeWidth="2" />
         <line x1="37" y1="0" x2="56" y2="18" stroke="#0f766e" strokeWidth="2" />
       </svg>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {[
           { key: kP1, val: vP1, expected: part1, ok: okP1, step: 0 },
           { key: kP2, val: vP2, expected: part2, ok: okP2, step: 1 },
@@ -201,7 +201,7 @@ const CherryDecompView: React.FC<
 
   return (
     <div className="mx-auto inline-flex flex-col items-center py-1 font-mono font-bold text-slate-900">
-      <div className="flex items-start gap-2" style={{ fontSize: `${fontSizePx}px` }}>
+      <div className="flex items-start gap-1.5" style={{ fontSize: `${fontSizePx}px` }}>
         <div className="flex flex-col items-center">
           <span>{a}</span>
           {splitTarget === 'a' && renderBranch()}

@@ -1,5 +1,7 @@
 ﻿import React from 'react';
 import {
+  A4_PRINTABLE_WIDTH_PX,
+  computeBalancedPageGaps,
   computePageCapacity,
   paginateProblems,
 } from '../core/layoutMetrics';
@@ -67,6 +69,17 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
         const isFirstPage = pageIndex === 0;
         const needsPageBreak = pageIndex > 0 || pageBreakBefore;
         const pageBadge = pages.length > 1 ? `（第 ${pageIndex + 1}/${pages.length} 頁）` : '';
+        const balanced = computeBalancedPageGaps({
+          pageItemCount: pageProblems.length,
+          cols: metrics.cols,
+          itemWidthPx: metrics.cardWidthPx,
+          itemHeightPx: metrics.cardHeightPx,
+          availableWidthPx: A4_PRINTABLE_WIDTH_PX,
+          availableHeightPx: isFirstPage ? 978 : 1026,
+          minColGapPx: colGapPx,
+          minRowGapPx: 6,
+          maxRowGapPx: 72,
+        });
 
         return (
           <section
@@ -136,10 +149,11 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
             )}
 
             <div
-              className="grid justify-center gap-y-1.5"
+              className={`grid ${balanced.actualCols > 1 ? 'justify-between' : 'justify-center'}`}
               style={{
-                gridTemplateColumns: `repeat(${metrics.cols}, max-content)`,
+                gridTemplateColumns: `repeat(${balanced.actualCols}, max-content)`,
                 columnGap: `${colGapPx}px`,
+                rowGap: `${balanced.rowGapPx}px`,
               }}
             >
               {pageProblems.map((problem) => {

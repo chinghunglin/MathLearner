@@ -1,4 +1,5 @@
 ﻿import React from 'react';
+import { computeBalancedPageGaps } from '../core/layoutMetrics';
 import {
   getProblemCellSpecs,
   GradeMode,
@@ -45,90 +46,106 @@ function usesCompactMaxContentGrid(code: ToolSpec['code']): boolean {
   );
 }
 
+export interface GenericLayoutMetrics {
+  cols: number;
+  perPage: number;
+  itemWidthPx: number;
+  itemHeightPx: number;
+}
+
 export function resolveGenericLayout(
   spec: ToolSpec,
   problems: GenericMathProblem[],
   fontSizePx: number,
   colGapPx: number,
-): { cols: number; perPage: number } {
+): GenericLayoutMetrics {
   const sample = problems[0];
 
   if (spec.code === 'NP' && sample?.visual.kind === 'number-pyramid') {
     const layers = sample.visual.rows.length;
     const brickH = Math.max(30, Math.round(fontSizePx * 1.9));
     const brickW = Math.max(44, Math.round(fontSizePx * 2.75));
-    const itemW = layers * brickW + 24;
-    const itemH = layers * brickH + 20;
-    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
-    return { cols, perPage: cols * rows };
+    const itemWidthPx = layers * brickW + 24;
+    const itemHeightPx = layers * brickH + 14;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemWidthPx + colGapPx))));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx, itemHeightPx };
   }
 
   if (spec.code === 'KK') {
     const cellPx = Math.max(38, Math.round(fontSizePx * 2.2));
     const size = sample?.visual.kind === 'kenken' ? sample.visual.size : 3;
-    const itemW = size * cellPx + 26;
-    const itemH = size * cellPx + 20;
-    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
-    return { cols, perPage: cols * rows };
+    const itemWidthPx = size * cellPx + 26;
+    const itemHeightPx = size * cellPx + 14;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemWidthPx + colGapPx))));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx, itemHeightPx };
   }
 
   if (spec.code === 'AM' && sample?.visual.kind === 'area-model') {
     const cellH = Math.max(34, Math.round(fontSizePx * 2.1));
     const cellW = Math.max(54, Math.round(fontSizePx * 3.4));
-    const itemW = sample.visual.aParts.length * cellW + 58;
-    const itemH = sample.visual.bParts.length * cellH + Math.round(fontSizePx * 3.2) + 28;
-    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
-    return { cols, perPage: cols * rows };
+    const itemWidthPx = sample.visual.aParts.length * cellW + 58;
+    const itemHeightPx = sample.visual.bParts.length * cellH + Math.round(fontSizePx * 3.2) + 20;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemWidthPx + colGapPx))));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx, itemHeightPx };
   }
 
   if (spec.code === 'CD') {
-    const itemW = Math.max(150, Math.round(fontSizePx * 8.5));
-    const itemH = Math.max(88, Math.round(fontSizePx * 4.1 + 20));
-    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
-    return { cols, perPage: cols * rows };
+    const circleSize = Math.max(28, Math.round(fontSizePx * 1.75));
+    const itemWidthPx = circleSize * 2 + Math.round(fontSizePx * 6.5) + 46;
+    const itemHeightPx = Math.max(84, Math.round(fontSizePx * 4.1 + 14));
+    const cols = Math.max(1, Math.min(3, Math.floor((A4_WIDTH_PX + colGapPx) / (itemWidthPx + colGapPx))));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx, itemHeightPx };
   }
 
   if (spec.code === 'NL') {
     const cols = 2;
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 116));
-    return { cols, perPage: cols * rows };
+    const itemWidthPx = 280;
+    const itemHeightPx = 108;
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx, itemHeightPx };
   }
 
   const cols = fontSizePx >= 30 ? Math.max(1, Math.min(2, spec.preferredCols)) : spec.preferredCols;
+  const defaultItemW = Math.floor(A4_WIDTH_PX / cols);
 
   if (spec.code === 'HG') {
-    return { cols: 1, perPage: 2 };
+    return { cols: 1, perPage: 2, itemWidthPx: A4_WIDTH_PX, itemHeightPx: 420 };
   }
   if (spec.code === 'BM') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(125, fontSizePx * 6.5)));
-    return { cols, perPage: cols * rows };
+    const itemHeightPx = Math.max(118, Math.round(fontSizePx * 6.2));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx: defaultItemW, itemHeightPx };
   }
   if (spec.code === 'GC' || spec.code === 'CT') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 160));
-    return { cols, perPage: cols * rows };
+    const itemHeightPx = 152;
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx: defaultItemW, itemHeightPx };
   }
   if (spec.code === 'NB') {
     const circleSize = Math.max(36, Math.round(fontSizePx * 2.15));
-    const itemW = circleSize * 2 + 56;
-    const itemH = circleSize * 2 + 40;
-    const nbCols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
-    return { cols: nbCols, perPage: nbCols * rows };
+    const itemWidthPx = circleSize * 2 + 56;
+    const itemHeightPx = circleSize * 2 + 34;
+    const nbCols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemWidthPx + colGapPx))));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols: nbCols, perPage: nbCols * rows, itemWidthPx, itemHeightPx };
   }
   if (spec.code === 'VM') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(110, fontSizePx * 5.8)));
-    return { cols, perPage: cols * rows };
+    const itemHeightPx = Math.max(104, Math.round(fontSizePx * 5.5));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx: defaultItemW, itemHeightPx };
   }
   if (spec.code === 'MM') {
-    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(44, fontSizePx * 2.4)));
-    return { cols, perPage: cols * rows };
+    const itemHeightPx = Math.max(38, Math.round(fontSizePx * 2.2));
+    const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+    return { cols, perPage: cols * rows, itemWidthPx: defaultItemW, itemHeightPx };
   }
-  const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(66, fontSizePx * 3.4)));
-  return { cols, perPage: cols * rows };
+  const itemHeightPx = Math.max(60, Math.round(fontSizePx * 3.2));
+  const rows = Math.max(1, Math.floor((A4_BODY_HEIGHT_PX + 8) / (itemHeightPx + 8)));
+  return { cols, perPage: cols * rows, itemWidthPx: defaultItemW, itemHeightPx };
 }
 
 function isSelfContainedVisual(kind: GenericMathProblem['visual']['kind']): boolean {
@@ -188,9 +205,9 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
   onUserAnswerChange,
   onCellAnswerChange,
 }) => {
-  const { cols, perPage } = resolveGenericLayout(spec, problems, fontSizePx, colGapPx);
-  const pages = chunkList(problems, perPage);
-  const colsClass = getColsClass(cols);
+  const layout = resolveGenericLayout(spec, problems, fontSizePx, colGapPx);
+  const pages = chunkList(problems, layout.perPage);
+  const colsClass = getColsClass(layout.cols);
 
   return (
     <>
@@ -198,6 +215,17 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
         const isFirstPage = pageIndex === 0;
         const needsBreak = pageIndex > 0 || pageBreakBefore;
         const pageBadge = pages.length > 1 ? `（第 ${pageIndex + 1}/${pages.length} 頁）` : '';
+        const balanced = computeBalancedPageGaps({
+          pageItemCount: pageProblems.length,
+          cols: layout.cols,
+          itemWidthPx: layout.itemWidthPx,
+          itemHeightPx: layout.itemHeightPx,
+          availableWidthPx: A4_WIDTH_PX,
+          availableHeightPx: isFirstPage ? A4_BODY_HEIGHT_PX : 1026,
+          minColGapPx: colGapPx,
+          minRowGapPx: 8,
+          maxRowGapPx: 72,
+        });
 
         return (
           <section
@@ -268,13 +296,18 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
 
             <div
               className={`grid ${
-                usesCompactMaxContentGrid(spec.code) ? 'justify-center gap-y-2' : `${colsClass} gap-y-3`
+                usesCompactMaxContentGrid(spec.code)
+                  ? balanced.actualCols > 1
+                    ? 'justify-between'
+                    : 'justify-center'
+                  : colsClass
               }`}
               style={{
                 ...(usesCompactMaxContentGrid(spec.code)
-                  ? { gridTemplateColumns: `repeat(${cols}, max-content)` }
+                  ? { gridTemplateColumns: `repeat(${balanced.actualCols}, max-content)` }
                   : {}),
-                columnGap: `${colGapPx}px`,
+                columnGap: `${usesCompactMaxContentGrid(spec.code) ? colGapPx : balanced.colGapPx}px`,
+                rowGap: `${balanced.rowGapPx}px`,
               }}
             >
               {pageProblems.map((p) => {

@@ -28,10 +28,12 @@ interface GenericToolPageProps {
 }
 
 type AnswerPreviewMode = 'none' | 'compact' | 'sheet';
+type GenericCountMode = 'fill1' | 'custom';
 
 interface SavedGenericPrefs {
   mode: string;
   level: string;
+  countMode: GenericCountMode;
   count: number;
   title: string;
   fontSize: WorksheetFontSize;
@@ -47,15 +49,16 @@ const PANEL_WIDTH_CLASS: Record<WorksheetFontSize, string> = {
   xl: 'lg:w-[432px]',
 };
 
-function loadGenericPrefs(spec: ToolSpec): SavedGenericPrefs {
+function loadGenericPrefs(spec: ToolSpec, defaultShowAnswer: boolean): SavedGenericPrefs {
   const defaults: SavedGenericPrefs = {
     mode: spec.defaultMode,
     level: spec.defaultLevel,
+    countMode: 'fill1',
     count: spec.defaultCount,
     title: spec.defaultSheetTitle,
     fontSize: 'sm',
     showHeaderFields: true,
-    answerView: 'sheet',
+    answerView: defaultShowAnswer ? 'sheet' : 'none',
     printWithAnswer: false,
   };
   if (typeof window === 'undefined') {
@@ -68,6 +71,7 @@ function loadGenericPrefs(spec: ToolSpec): SavedGenericPrefs {
     return {
       mode: spec.modes.some((m) => m.value === p.mode) ? p.mode! : defaults.mode,
       level: spec.levels.some((l) => l.value === p.level) ? p.level! : defaults.level,
+      countMode: p.countMode === 'fill1' || p.countMode === 'custom' ? p.countMode : defaults.countMode,
       count: typeof p.count === 'number' && p.count >= 1 && p.count <= 200 ? p.count : defaults.count,
       title: typeof p.title === 'string' ? p.title : defaults.title,
       fontSize:
@@ -76,10 +80,7 @@ function loadGenericPrefs(spec: ToolSpec): SavedGenericPrefs {
           : defaults.fontSize,
       showHeaderFields:
         typeof p.showHeaderFields === 'boolean' ? p.showHeaderFields : defaults.showHeaderFields,
-      answerView:
-        p.answerView === 'none' || p.answerView === 'compact' || p.answerView === 'sheet'
-          ? p.answerView
-          : defaults.answerView,
+      answerView: defaults.answerView,
       printWithAnswer:
         typeof p.printWithAnswer === 'boolean' ? p.printWithAnswer : defaults.printWithAnswer,
     };
@@ -112,7 +113,9 @@ const CompactGenericAnswers: React.FC<{ problems: GenericMathProblem[]; featureC
 );
 
 export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSettings }) => {
-  const [prefs, setPrefs] = useState<SavedGenericPrefs>(() => loadGenericPrefs(spec));
+  const [prefs, setPrefs] = useState<SavedGenericPrefs>(() =>
+    loadGenericPrefs(spec, siteSettings.defaultShowAnswerSheet),
+  );
   const [seed, setSeed] = useState<number>(() => generateRandomSeed());
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
@@ -121,9 +124,9 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   const practiceAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setPrefs(loadGenericPrefs(spec));
+    setPrefs(loadGenericPrefs(spec, siteSettings.defaultShowAnswerSheet));
     setSeed(generateRandomSeed());
-  }, [spec]);
+  }, [spec, siteSettings.defaultShowAnswerSheet]);
 
   useEffect(() => {
     try {
@@ -134,28 +137,36 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   }, [spec.code, prefs]);
 
   const activeFontSizePx = siteSettings.worksheetFontScale[prefs.fontSize];
+  const probeProblems = useMemo(
+    () => spec.generate(prefs.mode, prefs.level, 1, seed),
+    [spec, prefs.mode, prefs.level, seed],
+  );
+  const recommendedPerPage = useMemo(
+    () =>
+      resolveGenericLayout(spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx)
+        .perPage,
+    [spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx],
+  );
+  const effectiveCount = prefs.countMode === 'fill1' ? recommendedPerPage : prefs.count;
+
   const featureCode = useMemo(
     () =>
       encodeGenericConfig({
         code: spec.code,
         mode: prefs.mode,
         level: prefs.level,
-        count: prefs.count,
+        count: effectiveCount,
         seed,
       }),
-    [spec.code, prefs.mode, prefs.level, prefs.count, seed],
+    [spec.code, prefs.mode, prefs.level, effectiveCount, seed],
   );
   const answerUrl = useMemo(
     () => buildAnswerUrl(siteSettings.qrBaseUrl, featureCode),
     [siteSettings.qrBaseUrl, featureCode],
   );
   const problems = useMemo(
-    () => spec.generate(prefs.mode, prefs.level, prefs.count, seed),
-    [spec, prefs.mode, prefs.level, prefs.count, seed],
-  );
-  const recommendedPerPage = useMemo(
-    () => resolveGenericLayout(spec, problems, activeFontSizePx, siteSettings.worksheetColGapPx).perPage,
-    [spec, problems, activeFontSizePx, siteSettings.worksheetColGapPx],
+    () => spec.generate(prefs.mode, prefs.level, effectiveCount, seed),
+    [spec, prefs.mode, prefs.level, effectiveCount, seed],
   );
 
   useEffect(() => {
@@ -231,7 +242,7 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
 
   const modeLabel = spec.modes.find((m) => m.value === prefs.mode)?.label ?? '';
   const levelLabel = spec.levels.find((l) => l.value === prefs.level)?.label ?? '';
-  const subtitle = `${modeLabel}・${levelLabel}・共 ${prefs.count} 題`;
+  const subtitle = `${modeLabel}・${levelLabel}・共 ${effectiveCount} 題`;
   const internationalGuide = getInternationalGuideById(spec.id);
 
   const updatePref = <K extends keyof SavedGenericPrefs>(key: K, val: SavedGenericPrefs[K]) => {
@@ -306,30 +317,57 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-600">總題數（1～200）</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-600">題數設定</label>
+              <span className="text-[11px] font-bold text-teal-700">共 {effectiveCount} 題</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
-                onClick={() => updatePref('count', recommendedPerPage)}
-                className="cursor-pointer rounded bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 hover:bg-teal-100"
+                onClick={() => updatePref('countMode', 'fill1')}
+                className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
+                  prefs.countMode === 'fill1'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
               >
                 填滿 1 頁（{recommendedPerPage}題）
               </button>
-            </div>
-            <input
-              type="number"
-              min={1}
-              max={200}
-              step={1}
-              value={prefs.count}
-              onChange={(e) => {
-                const n = Number.parseInt(e.target.value, 10);
-                if (Number.isInteger(n) && n >= 1 && n <= 200) {
-                  updatePref('count', n);
+              <button
+                type="button"
+                onClick={() =>
+                  setPrefs((prev) => ({
+                    ...prev,
+                    countMode: 'custom',
+                    count: prev.countMode === 'fill1' ? recommendedPerPage : prev.count,
+                  }))
                 }
-              }}
-              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm font-bold"
-            />
+                className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold ${
+                  prefs.countMode === 'custom'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                自訂題數
+              </button>
+            </div>
+            {prefs.countMode === 'custom' && (
+              <input
+                type="number"
+                min={1}
+                max={200}
+                step={1}
+                value={prefs.count}
+                onChange={(e) => {
+                  const n = Number.parseInt(e.target.value, 10);
+                  if (Number.isInteger(n) && n >= 1 && n <= 200) {
+                    setPrefs((prev) => ({ ...prev, countMode: 'custom', count: n }));
+                  }
+                }}
+                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-sm font-bold"
+                placeholder="輸入 1～200"
+              />
+            )}
           </div>
 
           <div>

@@ -4,6 +4,7 @@ export interface SiteSettings {
   uiFontSize: WorksheetFontSize;
   worksheetFontScale: WorksheetFontScaleMap;
   worksheetColGapPx: number;
+  defaultShowAnswerSheet: boolean;
   qrBaseUrl: string;
 }
 
@@ -40,6 +41,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     uiFontSize: 'sm',
     worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
     worksheetColGapPx: DEFAULT_COL_GAP_PX,
+    defaultShowAnswerSheet: false,
     qrBaseUrl: getDefaultQrBaseUrl(),
   };
 }
@@ -125,6 +127,10 @@ export function loadSiteSettings(): SiteSettings {
         typeof parsed.worksheetColGapPx === 'number' && isValidColGapPx(parsed.worksheetColGapPx)
           ? parsed.worksheetColGapPx
           : defaults.worksheetColGapPx,
+      defaultShowAnswerSheet:
+        typeof parsed.defaultShowAnswerSheet === 'boolean'
+          ? parsed.defaultShowAnswerSheet
+          : defaults.defaultShowAnswerSheet,
       qrBaseUrl:
         typeof parsed.qrBaseUrl === 'string' && parsed.qrBaseUrl.trim()
           ? parsed.qrBaseUrl.trim()

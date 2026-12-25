@@ -109,7 +109,9 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const [fontSize, setFontSize] = useState<WorksheetFontSize>(initialPrefs.fontSize);
   const [countMode, setCountMode] = useState<CountMode>(initialPrefs.countMode);
   const [customCountInput, setCustomCountInput] = useState<string>(initialPrefs.customCountInput);
-  const [answerView, setAnswerView] = useState<AnswerPreviewMode>(initialPrefs.answerView);
+  const [answerView, setAnswerView] = useState<AnswerPreviewMode>(() =>
+    siteSettings.defaultShowAnswerSheet ? 'sheet' : 'none',
+  );
   const [printWithAnswer, setPrintWithAnswer] = useState<boolean>(initialPrefs.printWithAnswer);
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});

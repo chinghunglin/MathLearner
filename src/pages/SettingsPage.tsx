@@ -108,6 +108,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
       uiFontSize: 'sm',
       worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
       worksheetColGapPx: DEFAULT_COL_GAP_PX,
+      defaultShowAnswerSheet: false,
       qrBaseUrl: getDefaultQrBaseUrl(),
     };
     onUpdate(nextSettings);
@@ -321,6 +322,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
               className="mt-3 w-full cursor-pointer accent-teal-700"
             />
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-base font-extrabold text-slate-900">開啟學習工具時顯示答案卷</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            預設為「否」，避免孩子開啟工具線上練習時直接看到下方解答；需要時仍可在工具頁面隨時手動切換顯示。
+          </p>
+          <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-bold text-slate-800">
+            <input
+              type="checkbox"
+              checked={settings.defaultShowAnswerSheet}
+              onChange={(e) =>
+                onUpdate({ ...settings, defaultShowAnswerSheet: e.target.checked })
+              }
+              className="h-4 w-4 accent-teal-700"
+            />
+            開啟學習工具時預設一起顯示答案卷
+          </label>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
