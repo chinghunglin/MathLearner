@@ -4,6 +4,7 @@ import { computeCountForPages, computePageCapacity } from '../core/layoutMetrics
 import { focusFirstPracticeInput, handlePracticeEnterKey } from '../core/practiceFocus';
 import {
   computePracticeScore,
+  GradeMode,
   isNumericAnswerCorrect,
   PracticeGradeSummary,
 } from '../core/practiceGrader';
@@ -108,7 +109,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const [printWithAnswer, setPrintWithAnswer] = useState<boolean>(initialPrefs.printWithAnswer);
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
-  const [graded, setGraded] = useState<boolean>(false);
+  const [gradeMode, setGradeMode] = useState<GradeMode>('none');
   const practiceAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -184,7 +185,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
 
   useEffect(() => {
     setUserAnswers({});
-    setGraded(false);
+    setGradeMode('none');
   }, [featureCode]);
 
   useEffect(() => {
@@ -217,8 +218,8 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
 
   const handleAnswerChange = (index: number, value: string) => {
     setUserAnswers((prev) => ({ ...prev, [index]: value }));
-    if (graded) {
-      setGraded(false);
+    if (gradeMode === 'full') {
+      setGradeMode('none');
     }
   };
 
@@ -528,18 +529,19 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
 
         <div
           ref={practiceAreaRef}
-          onKeyDown={(e) => handlePracticeEnterKey(e, practiceAreaRef.current, () => setGraded(true))}
+          onKeyDown={(e) => handlePracticeEnterKey(e, practiceAreaRef.current, () => setGradeMode('full'))}
           className="min-w-0 flex-1 overflow-x-auto pb-10"
         >
           <PracticeToolbar
             enabled={practiceMode}
-            graded={graded}
+            gradeMode={gradeMode}
             summary={gradeSummary}
             onToggle={() => setPracticeMode((prev) => !prev)}
-            onGrade={() => setGraded(true)}
+            onPartialGrade={() => setGradeMode('partial')}
+            onFullGrade={() => setGradeMode('full')}
             onClear={() => {
               setUserAnswers({});
-              setGraded(false);
+              setGradeMode('none');
               requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
             }}
           />
@@ -555,8 +557,8 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             colGapPx={colGapPx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
-            graded={graded}
-            score={graded ? gradeSummary.score : null}
+            gradeMode={gradeMode}
+            score={gradeMode === 'full' ? gradeSummary.score : null}
             onUserAnswerChange={handleAnswerChange}
           />
 

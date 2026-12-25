@@ -1,5 +1,10 @@
 ﻿import React from 'react';
-import { getProblemCellSpecs, isGenericAnswerCorrect } from '../core/practiceGrader';
+import {
+  getProblemCellSpecs,
+  GradeMode,
+  isGenericAnswerCorrect,
+  shouldShowCellGrade,
+} from '../core/practiceGrader';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { BarcodeStrip } from './BarcodeStrip';
 import { Logo } from './Logo';
@@ -20,7 +25,7 @@ interface GenericWorksheetSheetProps {
   practiceMode?: boolean;
   userAnswers?: Record<number, string>;
   cellAnswers?: Record<string, string>;
-  graded?: boolean;
+  gradeMode?: GradeMode;
   score?: number | null;
   onUserAnswerChange?: (problemIndex: number, value: string) => void;
   onCellAnswerChange?: (cellKey: string, value: string) => void;
@@ -135,7 +140,7 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
   practiceMode = false,
   userAnswers,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   score = null,
   onUserAnswerChange,
   onCellAnswerChange,
@@ -184,7 +189,7 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                       <span>日期：___ / ___</span>
                       <span>
                         得分：
-                        {practiceMode && graded && score !== null ? (
+                        {practiceMode && gradeMode === 'full' && score !== null ? (
                           <span className="no-print font-extrabold text-rose-600">{score} 分</span>
                         ) : (
                           '______'
@@ -224,8 +229,9 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                 const hasInlineCells = getProblemCellSpecs(p).length > 0;
                 const showSingleInput = practiceMode && !showAnswer && !hasInlineCells;
                 const userVal = userAnswers?.[p.index] ?? '';
-                const correct = graded && isGenericAnswerCorrect(userVal, p.answerText);
-                const inputBorder = !graded
+                const showGrade = shouldShowCellGrade(gradeMode, userVal);
+                const correct = gradeMode !== 'none' && isGenericAnswerCorrect(userVal, p.answerText);
+                const inputBorder = !showGrade
                   ? 'border-teal-400 bg-teal-50/40 text-slate-900 focus:border-teal-700 focus:bg-white'
                   : correct
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
@@ -245,7 +251,7 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                               problemIndex={p.index}
                               practiceMode={practiceMode}
                               cellAnswers={cellAnswers}
-                              graded={graded}
+                              gradeMode={gradeMode}
                               onCellChange={onCellAnswerChange}
                             />
                             {!isSelfContainedVisual(p.visual.kind) && (
@@ -300,14 +306,18 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                               }}
                               className={`rounded-lg border-2 px-2 py-1 text-center font-mono font-bold focus:outline-none ${inputBorder}`}
                             />
-                            {graded && (
+                            {showGrade && (
                               <span
                                 style={{ fontSize: `${Math.max(12, Math.round(fontSizePx * 0.72))}px` }}
                                 className={`font-bold ${
                                   correct ? 'text-emerald-600' : 'text-rose-600'
                                 }`}
                               >
-                                {correct ? '✓ 正確' : `✗ ${p.answerText}`}
+                                {correct
+                                  ? '✓ 正確'
+                                  : gradeMode === 'full'
+                                    ? `✗ ${p.answerText}`
+                                    : '✗ 再算算看'}
                               </span>
                             )}
                           </div>

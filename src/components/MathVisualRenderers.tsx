@@ -141,7 +141,7 @@ export const MathVisualRenderer: React.FC<VisualProps> = ({
   problemIndex,
   practiceMode,
   cellAnswers,
-  graded,
+  gradeMode,
   onCellChange,
 }) => {
   if (visual.kind === 'clock') {
@@ -225,7 +225,7 @@ export const MathVisualRenderer: React.FC<VisualProps> = ({
       problemIndex={problemIndex}
       practiceMode={practiceMode}
       cellAnswers={cellAnswers}
-      graded={graded}
+      gradeMode={gradeMode}
       onCellChange={onCellChange}
     />
   );

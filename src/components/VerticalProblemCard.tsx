@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { computeDigitCellPx } from '../core/layoutMetrics';
+import { GradeMode, shouldShowCellGrade } from '../core/practiceGrader';
 import { DisplayMode, VerticalProblem } from '../core/types';
 
 interface VerticalProblemCardProps {
@@ -11,7 +12,7 @@ interface VerticalProblemCardProps {
   fixedDigitCols?: number;
   practiceMode?: boolean;
   userAnswer?: string;
-  graded?: boolean;
+  gradeMode?: GradeMode;
   isCorrect?: boolean;
   onUserAnswerChange?: (value: string) => void;
 }
@@ -54,7 +55,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
   fixedDigitCols,
   practiceMode = false,
   userAnswer = '',
-  graded = false,
+  gradeMode = 'none',
   isCorrect = false,
   onUserAnswerChange,
 }) => {
@@ -95,7 +96,8 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
     : `repeat(${totalCols}, ${cellPx}px)`;
 
   const showPracticeInput = practiceMode && !showAnswer;
-  const inputBorderClass = !graded
+  const showGrade = shouldShowCellGrade(gradeMode, userAnswer);
+  const inputBorderClass = !showGrade
     ? 'border-teal-400 bg-teal-50/40 text-slate-900 focus:border-teal-700 focus:bg-white'
     : isCorrect
       ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
@@ -221,12 +223,14 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
         </div>
       </div>
 
-      {showPracticeInput && graded && (
+      {showPracticeInput && showGrade && (
         <div className="no-print mt-0.5 text-center text-[11px] font-bold">
           {isCorrect ? (
             <span className="text-emerald-600">✓ 正確</span>
-          ) : (
+          ) : gradeMode === 'full' ? (
             <span className="text-rose-600">✗ 正解：{problem.answer}</span>
+          ) : (
+            <span className="text-rose-600">✗ 再算算看</span>
           )}
         </div>
       )}

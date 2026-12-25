@@ -1,12 +1,16 @@
 ﻿import React from 'react';
-import { isNumericAnswerCorrect } from '../core/practiceGrader';
+import {
+  GradeMode,
+  isNumericAnswerCorrect,
+  shouldShowCellGrade,
+} from '../core/practiceGrader';
 import { KenKenCage, ProblemVisual } from '../core/tools/toolTypes';
 
 export interface MultiCellPracticeProps {
   problemIndex?: number;
   practiceMode?: boolean;
   cellAnswers?: Record<string, string>;
-  graded?: boolean;
+  gradeMode?: GradeMode;
   onCellChange?: (cellKey: string, value: string) => void;
 }
 
@@ -16,8 +20,8 @@ interface InternationalVisualProps extends MultiCellPracticeProps {
   fontSizePx: number;
 }
 
-function getCellInputClass(graded: boolean, ok: boolean): string {
-  if (!graded) {
+function getCellInputClass(gradeMode: GradeMode, userVal: string, ok: boolean): string {
+  if (!shouldShowCellGrade(gradeMode, userVal)) {
     return 'bg-teal-50/50 text-slate-900 focus:bg-white';
   }
   return ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
@@ -42,7 +46,7 @@ const HundredGridTable: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const isCompact = colHeaders.length === 10;
@@ -79,7 +83,7 @@ const HundredGridTable: React.FC<
             {grid[rIdx].map((val, cIdx) => {
               const key = `${problemIndex}:hg_${rIdx}_${cIdx}`;
               const userVal = cellAnswers?.[key] ?? '';
-              const ok = graded && isNumericAnswerCorrect(userVal, val);
+              const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, val);
 
               return (
                 <td
@@ -100,7 +104,7 @@ const HundredGridTable: React.FC<
                       value={userVal}
                       onChange={(e) => onCellChange?.(key, e.target.value)}
                       style={{ fontSize: `${textPx}px` }}
-                      className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, ok)}`}
+                      className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, userVal, ok)}`}
                     />
                   ) : (
                     ''
@@ -140,7 +144,7 @@ const CherryDecompView: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
@@ -150,9 +154,9 @@ const CherryDecompView: React.FC<
   const vP1 = cellAnswers?.[kP1] ?? '';
   const vP2 = cellAnswers?.[kP2] ?? '';
   const vAns = cellAnswers?.[kAns] ?? '';
-  const okP1 = graded && isNumericAnswerCorrect(vP1, part1);
-  const okP2 = graded && isNumericAnswerCorrect(vP2, part2);
-  const okAns = graded && isNumericAnswerCorrect(vAns, answer);
+  const okP1 = gradeMode !== 'none' && isNumericAnswerCorrect(vP1, part1);
+  const okP2 = gradeMode !== 'none' && isNumericAnswerCorrect(vP2, part2);
+  const okAns = gradeMode !== 'none' && isNumericAnswerCorrect(vAns, answer);
 
   const circleSize = Math.max(28, Math.round(fontSizePx * 1.75));
   const circleFont = Math.max(12, Math.round(fontSizePx * 0.8));
@@ -184,7 +188,7 @@ const CherryDecompView: React.FC<
                 value={item.val}
                 onChange={(e) => onCellChange?.(item.key, e.target.value)}
                 style={{ fontSize: `${circleFont}px` }}
-                className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, item.ok)}`}
+                className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, item.val, item.ok)}`}
               />
             ) : (
               ''
@@ -226,13 +230,13 @@ const CherryDecompView: React.FC<
               height: `${Math.max(28, Math.round(fontSizePx * 1.55))}px`,
               fontSize: `${fontSizePx}px`,
             }}
-            className={`no-print rounded border-2 border-teal-500 text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, okAns)}`}
+            className={`no-print rounded border-2 border-teal-500 text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, vAns, okAns)}`}
           />
         ) : (
           <span className="inline-block h-6 w-10 border-b-2 border-slate-500" />
         )}
       </div>
-      {showInput && graded && (!okP1 || !okP2 || !okAns) && (
+      {showInput && gradeMode === 'full' && (!okP1 || !okP2 || !okAns) && (
         <div className="no-print mt-1 text-[11px] font-sans font-bold text-rose-600">
           正解：拆成 {part1}、{part2}，答 {answer}
         </div>
@@ -260,14 +264,14 @@ const NumberBondsView: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
   const key = `${problemIndex}:nb_val`;
   const userVal = cellAnswers?.[key] ?? '';
   const expected = missing === 'whole' ? whole : missing === 'left' ? left : right;
-  const ok = graded && isNumericAnswerCorrect(userVal, expected);
+  const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, expected);
   const circleSize = Math.max(36, Math.round(fontSizePx * 2.15));
 
   const renderCircle = (val: number, isMissing: boolean, isTop: boolean) => (
@@ -290,7 +294,7 @@ const NumberBondsView: React.FC<
           onChange={(e) => onCellChange?.(key, e.target.value)}
           placeholder="?"
           style={{ fontSize: `${fontSizePx}px` }}
-          className={`no-print h-full w-full text-center font-mono font-extrabold focus:outline-none ${getCellInputClass(graded, ok)}`}
+          className={`no-print h-full w-full text-center font-mono font-extrabold focus:outline-none ${getCellInputClass(gradeMode, userVal, ok)}`}
         />
       ) : (
         ''
@@ -309,7 +313,7 @@ const NumberBondsView: React.FC<
         {renderCircle(left, missing === 'left', false)}
         {renderCircle(right, missing === 'right', false)}
       </div>
-      {showInput && graded && !ok && (
+      {showInput && gradeMode === 'full' && !ok && (
         <div className="no-print mt-1 text-xs font-bold text-rose-600">正解：{expected}</div>
       )}
     </div>
@@ -379,13 +383,13 @@ const AreaModelBox: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
   const sumKey = `${problemIndex}:am_sum`;
   const sumVal = cellAnswers?.[sumKey] ?? '';
-  const sumOk = graded && isNumericAnswerCorrect(sumVal, answer);
+  const sumOk = gradeMode !== 'none' && isNumericAnswerCorrect(sumVal, answer);
   const cellH = Math.max(34, Math.round(fontSizePx * 2.1));
   const cellW = Math.max(54, Math.round(fontSizePx * 3.4));
 
@@ -412,7 +416,7 @@ const AreaModelBox: React.FC<
               {cells[r].map((val, c) => {
                 const key = `${problemIndex}:am_${r}_${c}`;
                 const userVal = cellAnswers?.[key] ?? '';
-                const ok = graded && isNumericAnswerCorrect(userVal, val);
+                const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, val);
                 return (
                   <td
                     key={`am-${r}-${c}`}
@@ -431,7 +435,7 @@ const AreaModelBox: React.FC<
                         onChange={(e) => onCellChange?.(key, e.target.value)}
                         placeholder="?"
                         style={{ fontSize: `${fontSizePx}px` }}
-                        className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, ok)}`}
+                        className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, userVal, ok)}`}
                       />
                     ) : (
                       ''
@@ -461,9 +465,9 @@ const AreaModelBox: React.FC<
                 width: `${Math.max(68, Math.round(fontSizePx * 4.2))}px`,
                 fontSize: `${fontSizePx}px`,
               }}
-              className={`no-print rounded border-2 border-teal-500 px-1.5 py-0.5 text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, sumOk)}`}
+              className={`no-print rounded border-2 border-teal-500 px-1.5 py-0.5 text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, sumVal, sumOk)}`}
             />
-            {graded && !sumOk && (
+            {gradeMode === 'full' && !sumOk && (
               <span className="no-print text-xs font-bold text-rose-600">正解 {answer}</span>
             )}
           </>
@@ -546,7 +550,7 @@ const KenKenGridView: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
@@ -578,7 +582,7 @@ const KenKenGridView: React.FC<
           const label = labelMap.get(`${r},${c}`);
           const key = `${problemIndex}:kk_${r}_${c}`;
           const userVal = cellAnswers?.[key] ?? '';
-          const ok = graded && isNumericAnswerCorrect(userVal, solution[r][c]);
+          const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, solution[r][c]);
 
           return (
             <div
@@ -612,7 +616,7 @@ const KenKenGridView: React.FC<
                   value={userVal}
                   onChange={(e) => onCellChange?.(key, e.target.value)}
                   style={{ fontSize: `${fontSizePx}px` }}
-                  className={`no-print h-full w-full pt-2 text-center font-mono font-extrabold focus:outline-none ${getCellInputClass(graded, ok)}`}
+                  className={`no-print h-full w-full pt-2 text-center font-mono font-extrabold focus:outline-none ${getCellInputClass(gradeMode, userVal, ok)}`}
                 />
               ) : null}
             </div>
@@ -638,7 +642,7 @@ const NumberPyramidView: React.FC<
   problemIndex = 1,
   practiceMode = false,
   cellAnswers,
-  graded = false,
+  gradeMode = 'none',
   onCellChange,
 }) => {
   const showInput = practiceMode && !showAnswer;
@@ -654,7 +658,7 @@ const NumberPyramidView: React.FC<
             const isMasked = masked[rIdx][cIdx];
             const key = `${problemIndex}:p_${rIdx}_${cIdx}`;
             const userVal = cellAnswers?.[key] ?? '';
-            const ok = graded && isNumericAnswerCorrect(userVal, val);
+            const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, val);
             /* Bottom-up, left-to-right focus order for natural elementary addition flow */
             const practiceOrder = problemIndex * 100 + (rows.length - 1 - rIdx) * 10 + cIdx;
 
@@ -685,9 +689,9 @@ const NumberPyramidView: React.FC<
                       value={userVal}
                       onChange={(e) => onCellChange?.(key, e.target.value)}
                       style={{ fontSize: `${fontSizePx}px` }}
-                      className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(graded, ok)}`}
+                      className={`no-print h-full w-full text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, userVal, ok)}`}
                     />
-                    {graded && !ok && (
+                    {gradeMode === 'full' && !ok && (
                       <span
                         style={{ fontSize: `${hintPx}px` }}
                         className="no-print pointer-events-none absolute right-0.5 bottom-0 font-bold leading-none text-rose-600"
@@ -715,14 +719,14 @@ export const InternationalVisualRenderer: React.FC<InternationalVisualProps> = (
   problemIndex,
   practiceMode,
   cellAnswers,
-  graded,
+  gradeMode,
   onCellChange,
 }) => {
   const practiceProps: MultiCellPracticeProps = {
     problemIndex,
     practiceMode,
     cellAnswers,
-    graded,
+    gradeMode,
     onCellChange,
   };
 

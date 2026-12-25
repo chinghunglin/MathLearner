@@ -3,7 +3,7 @@ import {
   computePageCapacity,
   paginateProblems,
 } from '../core/layoutMetrics';
-import { isNumericAnswerCorrect } from '../core/practiceGrader';
+import { GradeMode, isNumericAnswerCorrect } from '../core/practiceGrader';
 import { VerticalAddSubConfig, VerticalProblem } from '../core/types';
 import { BarcodeStrip } from './BarcodeStrip';
 import { Logo } from './Logo';
@@ -21,7 +21,7 @@ interface WorksheetSheetProps {
   pageBreakBefore?: boolean;
   practiceMode?: boolean;
   userAnswers?: Record<number, string>;
-  graded?: boolean;
+  gradeMode?: GradeMode;
   score?: number | null;
   onUserAnswerChange?: (problemIndex: number, value: string) => void;
 }
@@ -51,7 +51,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
   pageBreakBefore = false,
   practiceMode = false,
   userAnswers,
-  graded = false,
+  gradeMode = 'none',
   score = null,
   onUserAnswerChange,
 }) => {
@@ -100,7 +100,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                       <span>日期：___ / ___</span>
                       <span>
                         得分：
-                        {practiceMode && graded && score !== null ? (
+                        {practiceMode && gradeMode === 'full' && score !== null ? (
                           <span className="no-print font-extrabold text-rose-600">{score} 分</span>
                         ) : (
                           '______'
@@ -140,7 +140,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
             >
               {pageProblems.map((problem) => {
                 const userVal = userAnswers?.[problem.index] ?? '';
-                const correct = graded && isNumericAnswerCorrect(userVal, problem.answer);
+                const correct = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, problem.answer);
                 return (
                   <VerticalProblemCard
                     key={problem.index}
@@ -152,7 +152,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                     fixedDigitCols={maxDigits}
                     practiceMode={practiceMode}
                     userAnswer={userVal}
-                    graded={graded}
+                    gradeMode={gradeMode}
                     isCorrect={correct}
                     onUserAnswerChange={(val) => onUserAnswerChange?.(problem.index, val)}
                   />

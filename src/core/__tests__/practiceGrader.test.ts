@@ -4,6 +4,7 @@ import {
   getProblemCellSpecs,
   isGenericAnswerCorrect,
   isNumericAnswerCorrect,
+  shouldShowCellGrade,
 } from '../practiceGrader';
 import { getToolSpecByCode } from '../tools/registry';
 
@@ -41,5 +42,13 @@ describe('practice answer grader', () => {
     const areaCells = getProblemCellSpecs(area);
     /* 2x2 area model has 4 partial products + 1 sum = 5 cells */
     expect(areaCells).toHaveLength(5);
+  });
+
+  it('evaluates partial vs full grading visibility correctly', () => {
+    expect(shouldShowCellGrade('none', '12')).toBe(false);
+    expect(shouldShowCellGrade('partial', '')).toBe(false);
+    expect(shouldShowCellGrade('partial', '   ')).toBe(false);
+    expect(shouldShowCellGrade('partial', '12')).toBe(true);
+    expect(shouldShowCellGrade('full', '')).toBe(true);
   });
 });

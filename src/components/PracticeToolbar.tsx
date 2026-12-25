@@ -1,21 +1,23 @@
 ﻿import React from 'react';
-import { PracticeGradeSummary } from '../core/practiceGrader';
+import { GradeMode, PracticeGradeSummary } from '../core/practiceGrader';
 
 interface PracticeToolbarProps {
   enabled: boolean;
-  graded: boolean;
+  gradeMode: GradeMode;
   summary: PracticeGradeSummary;
   onToggle: () => void;
-  onGrade: () => void;
+  onPartialGrade: () => void;
+  onFullGrade: () => void;
   onClear: () => void;
 }
 
 export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
   enabled,
-  graded,
+  gradeMode,
   summary,
   onToggle,
-  onGrade,
+  onPartialGrade,
+  onFullGrade,
   onClear,
 }) => {
   const unit = summary.unitLabel ?? '題';
@@ -41,7 +43,13 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
           </span>
         )}
 
-        {enabled && graded && (
+        {enabled && gradeMode === 'partial' && (
+          <span className="rounded-full bg-sky-100 px-3 py-0.5 text-xs font-extrabold text-sky-900">
+            暫時批改：已填 {summary.answered} {unit} 中答對 {summary.correct} {unit}（可繼續作答）
+          </span>
+        )}
+
+        {enabled && gradeMode === 'full' && (
           <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900">
             答對 {summary.correct} / {summary.total} {unit}・得分 {summary.score} 分
           </span>
@@ -49,13 +57,20 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
       </div>
 
       {enabled && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onGrade}
-            className="cursor-pointer rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+            onClick={onPartialGrade}
+            className="cursor-pointer rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-sky-700"
           >
-            立即批改
+            暫時批改
+          </button>
+          <button
+            type="button"
+            onClick={onFullGrade}
+            className="cursor-pointer rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+          >
+            最終批改
           </button>
           <button
             type="button"

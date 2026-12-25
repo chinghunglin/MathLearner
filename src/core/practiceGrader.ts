@@ -1,5 +1,7 @@
 ﻿import { GenericMathProblem } from './tools/toolTypes';
 
+export type GradeMode = 'none' | 'partial' | 'full';
+
 export interface PracticeGradeSummary {
   total: number;
   answered: number;
@@ -11,6 +13,16 @@ export interface PracticeGradeSummary {
 export interface ProblemCellSpec {
   key: string;
   expected: number;
+}
+
+export function shouldShowCellGrade(gradeMode: GradeMode, userValue: string): boolean {
+  if (gradeMode === 'full') {
+    return true;
+  }
+  if (gradeMode === 'partial') {
+    return userValue.trim().length > 0;
+  }
+  return false;
 }
 
 function toHalfWidth(input: string): string {
