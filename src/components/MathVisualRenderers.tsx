@@ -1,8 +1,11 @@
 ﻿import React from 'react';
 import { ProblemVisual } from '../core/tools/toolTypes';
-import { InternationalVisualRenderer } from './InternationalVisualRenderers';
+import {
+  InternationalVisualRenderer,
+  MultiCellPracticeProps,
+} from './InternationalVisualRenderers';
 
-interface VisualProps {
+interface VisualProps extends MultiCellPracticeProps {
   visual: ProblemVisual;
   showAnswer: boolean;
   fontSizePx: number;
@@ -131,7 +134,16 @@ const FractionBox: React.FC<{ num: number; den: number; highlight?: boolean }> =
   </span>
 );
 
-export const MathVisualRenderer: React.FC<VisualProps> = ({ visual, showAnswer, fontSizePx }) => {
+export const MathVisualRenderer: React.FC<VisualProps> = ({
+  visual,
+  showAnswer,
+  fontSizePx,
+  problemIndex,
+  practiceMode,
+  cellAnswers,
+  graded,
+  onCellChange,
+}) => {
   if (visual.kind === 'clock') {
     return <ClockFaceSvg hours={visual.hours} minutes={visual.minutes} />;
   }
@@ -210,6 +222,11 @@ export const MathVisualRenderer: React.FC<VisualProps> = ({ visual, showAnswer, 
       visual={visual}
       showAnswer={showAnswer}
       fontSizePx={fontSizePx}
+      problemIndex={problemIndex}
+      practiceMode={practiceMode}
+      cellAnswers={cellAnswers}
+      graded={graded}
+      onCellChange={onCellChange}
     />
   );
 };

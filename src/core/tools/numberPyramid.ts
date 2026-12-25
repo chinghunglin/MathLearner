@@ -89,7 +89,7 @@ export const NUMBER_PYRAMID_SPEC: ToolSpec = {
   ],
   defaultMode: 'M1',
   defaultLevel: 'L1',
-  defaultCount: 9,
+  defaultCount: 21,
   preferredCols: 3,
   generate: generatePyramidProblems,
 };

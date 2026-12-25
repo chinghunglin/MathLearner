@@ -1,8 +1,16 @@
-﻿export interface PracticeGradeSummary {
+﻿import { GenericMathProblem } from './tools/toolTypes';
+
+export interface PracticeGradeSummary {
   total: number;
   answered: number;
   correct: number;
   score: number;
+  unitLabel?: string;
+}
+
+export interface ProblemCellSpec {
+  key: string;
+  expected: number;
 }
 
 function toHalfWidth(input: string): string {
@@ -95,4 +103,59 @@ export function computePracticeScore(correct: number, total: number): number {
     return 0;
   }
   return Math.round((correct / total) * 100);
+}
+
+export function getProblemCellSpecs(problem: GenericMathProblem): ProblemCellSpec[] {
+  const v = problem.visual;
+  if (v.kind === 'number-pyramid') {
+    const specs: ProblemCellSpec[] = [];
+    v.rows.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        if (v.masked[rIdx][cIdx]) {
+          specs.push({ key: `${problem.index}:p_${rIdx}_${cIdx}`, expected: val });
+        }
+      });
+    });
+    return specs;
+  }
+  if (v.kind === 'area-model') {
+    const specs: ProblemCellSpec[] = [];
+    v.cells.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        specs.push({ key: `${problem.index}:am_${rIdx}_${cIdx}`, expected: val });
+      });
+    });
+    specs.push({ key: `${problem.index}:am_sum`, expected: v.answer });
+    return specs;
+  }
+  if (v.kind === 'cherry-decomp') {
+    return [
+      { key: `${problem.index}:cd_p1`, expected: v.part1 },
+      { key: `${problem.index}:cd_p2`, expected: v.part2 },
+      { key: `${problem.index}:cd_ans`, expected: v.answer },
+    ];
+  }
+  if (v.kind === 'number-bonds') {
+    const expected = v.missing === 'whole' ? v.whole : v.missing === 'left' ? v.left : v.right;
+    return [{ key: `${problem.index}:nb_val`, expected }];
+  }
+  if (v.kind === 'kenken') {
+    const specs: ProblemCellSpec[] = [];
+    v.solution.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        specs.push({ key: `${problem.index}:kk_${rIdx}_${cIdx}`, expected: val });
+      });
+    });
+    return specs;
+  }
+  if (v.kind === 'hundred-grid') {
+    const specs: ProblemCellSpec[] = [];
+    v.grid.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        specs.push({ key: `${problem.index}:hg_${rIdx}_${cIdx}`, expected: val });
+      });
+    });
+    return specs;
+  }
+  return [];
 }

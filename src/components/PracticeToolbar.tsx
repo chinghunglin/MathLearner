@@ -18,6 +18,8 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
   onGrade,
   onClear,
 }) => {
+  const unit = summary.unitLabel ?? '題';
+
   return (
     <div className="no-print mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-white px-4 py-2.5 shadow-sm">
       <div className="flex flex-wrap items-center gap-2.5">
@@ -35,13 +37,13 @@ export const PracticeToolbar: React.FC<PracticeToolbarProps> = ({
 
         {enabled && (
           <span className="text-xs font-bold text-slate-600">
-            已作答 {summary.answered} / {summary.total} 題
+            已作答 {summary.answered} / {summary.total} {unit}
           </span>
         )}
 
         {enabled && graded && (
           <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900">
-            答對 {summary.correct} / {summary.total} 題・得分 {summary.score} 分
+            答對 {summary.correct} / {summary.total} {unit}・得分 {summary.score} 分
           </span>
         )}
       </div>

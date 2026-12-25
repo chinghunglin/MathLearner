@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildAnswerUrl, encodeVerticalConfig } from '../core/codec';
 import { computeCountForPages, computePageCapacity } from '../core/layoutMetrics';
+import { focusFirstPracticeInput, handlePracticeEnterKey } from '../core/practiceFocus';
 import {
   computePracticeScore,
   isNumericAnswerCorrect,
@@ -108,6 +109,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
   const [graded, setGraded] = useState<boolean>(false);
+  const practiceAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     saveVerticalPrefs({
@@ -184,6 +186,14 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
     setUserAnswers({});
     setGraded(false);
   }, [featureCode]);
+
+  useEffect(() => {
+    if (!practiceMode) {
+      return;
+    }
+    const rafId = requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
+    return () => cancelAnimationFrame(rafId);
+  }, [practiceMode, featureCode]);
 
   const gradeSummary = useMemo<PracticeGradeSummary>(() => {
     let answered = 0;
@@ -516,7 +526,11 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 overflow-x-auto pb-10">
+        <div
+          ref={practiceAreaRef}
+          onKeyDown={(e) => handlePracticeEnterKey(e, practiceAreaRef.current, () => setGraded(true))}
+          className="min-w-0 flex-1 overflow-x-auto pb-10"
+        >
           <PracticeToolbar
             enabled={practiceMode}
             graded={graded}
@@ -526,6 +540,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             onClear={() => {
               setUserAnswers({});
               setGraded(false);
+              requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
             }}
           />
 

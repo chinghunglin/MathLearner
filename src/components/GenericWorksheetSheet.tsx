@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { isGenericAnswerCorrect } from '../core/practiceGrader';
+import { getProblemCellSpecs, isGenericAnswerCorrect } from '../core/practiceGrader';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { BarcodeStrip } from './BarcodeStrip';
 import { Logo } from './Logo';
@@ -19,34 +19,68 @@ interface GenericWorksheetSheetProps {
   pageBreakBefore?: boolean;
   practiceMode?: boolean;
   userAnswers?: Record<number, string>;
+  cellAnswers?: Record<string, string>;
   graded?: boolean;
   score?: number | null;
   onUserAnswerChange?: (problemIndex: number, value: string) => void;
+  onCellAnswerChange?: (cellKey: string, value: string) => void;
 }
 
-function getItemsPerPage(spec: ToolSpec, fontSizePx: number): number {
+const A4_WIDTH_PX = 720;
+const A4_BODY_HEIGHT_PX = 960;
+
+export function resolveGenericLayout(
+  spec: ToolSpec,
+  problems: GenericMathProblem[],
+  fontSizePx: number,
+  colGapPx: number,
+): { cols: number; perPage: number } {
+  const sample = problems[0];
+
+  if (spec.code === 'NP' && sample?.visual.kind === 'number-pyramid') {
+    const layers = sample.visual.rows.length;
+    const brickH = Math.max(30, Math.round(fontSizePx * 1.9));
+    const brickW = Math.max(44, Math.round(fontSizePx * 2.75));
+    const itemW = layers * brickW + 24;
+    const itemH = layers * brickH + 22;
+    const cols = Math.max(1, Math.min(4, Math.floor((A4_WIDTH_PX + colGapPx) / (itemW + colGapPx))));
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / itemH));
+    return { cols, perPage: cols * rows };
+  }
+
+  const cols = fontSizePx >= 30 ? Math.max(1, Math.min(2, spec.preferredCols)) : spec.preferredCols;
+
   if (spec.code === 'HG') {
-    return 2;
+    return { cols: 1, perPage: 2 };
   }
   if (spec.code === 'KK') {
-    return 6;
+    const cellPx = Math.max(38, Math.round(fontSizePx * 2.2));
+    const size = sample?.visual.kind === 'kenken' ? sample.visual.size : 3;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / (size * cellPx + 28)));
+    return { cols, perPage: cols * rows };
   }
   if (spec.code === 'BM' || spec.code === 'AM' || spec.code === 'NL') {
-    return 8;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(135, fontSizePx * 7.2)));
+    return { cols, perPage: cols * rows };
   }
-  if (spec.code === 'GC' || spec.code === 'CT' || spec.code === 'NP') {
-    return 9;
+  if (spec.code === 'GC' || spec.code === 'CT') {
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / 165));
+    return { cols, perPage: cols * rows };
   }
   if (spec.code === 'CD' || spec.code === 'NB') {
-    return 12;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(115, fontSizePx * 6)));
+    return { cols, perPage: cols * rows };
   }
   if (spec.code === 'VM') {
-    return fontSizePx >= 24 ? 12 : 20;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(110, fontSizePx * 5.8)));
+    return { cols, perPage: cols * rows };
   }
   if (spec.code === 'MM') {
-    return fontSizePx >= 24 ? 24 : 40;
+    const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(44, fontSizePx * 2.4)));
+    return { cols, perPage: cols * rows };
   }
-  return fontSizePx >= 24 ? 12 : 20;
+  const rows = Math.max(1, Math.floor(A4_BODY_HEIGHT_PX / Math.max(66, fontSizePx * 3.4)));
+  return { cols, perPage: cols * rows };
 }
 
 function isSelfContainedVisual(kind: GenericMathProblem['visual']['kind']): boolean {
@@ -70,8 +104,7 @@ function chunkList<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-function resolveColsClass(preferredCols: number, fontSizePx: number): string {
-  const cols = fontSizePx >= 30 ? Math.max(1, Math.min(2, preferredCols)) : preferredCols;
+function getColsClass(cols: number): string {
   if (cols <= 1) return 'grid-cols-1';
   if (cols === 2) return 'grid-cols-2';
   if (cols === 3) return 'grid-cols-3';
@@ -101,13 +134,15 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
   pageBreakBefore = false,
   practiceMode = false,
   userAnswers,
+  cellAnswers,
   graded = false,
   score = null,
   onUserAnswerChange,
+  onCellAnswerChange,
 }) => {
-  const perPage = getItemsPerPage(spec, fontSizePx);
+  const { cols, perPage } = resolveGenericLayout(spec, problems, fontSizePx, colGapPx);
   const pages = chunkList(problems, perPage);
-  const colsClass = resolveColsClass(spec.preferredCols, fontSizePx);
+  const colsClass = getColsClass(cols);
 
   return (
     <>
@@ -186,7 +221,8 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
             >
               {pageProblems.map((p) => {
                 const isGraphic = p.visual.kind !== 'text';
-                const showPracticeInput = practiceMode && !showAnswer && p.visual.kind !== 'hundred-grid';
+                const hasInlineCells = getProblemCellSpecs(p).length > 0;
+                const showSingleInput = practiceMode && !showAnswer && !hasInlineCells;
                 const userVal = userAnswers?.[p.index] ?? '';
                 const correct = graded && isGenericAnswerCorrect(userVal, p.answerText);
                 const inputBorder = !graded
@@ -206,6 +242,11 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                               visual={p.visual}
                               showAnswer={showAnswer}
                               fontSizePx={fontSizePx}
+                              problemIndex={p.index}
+                              practiceMode={practiceMode}
+                              cellAnswers={cellAnswers}
+                              graded={graded}
+                              onCellChange={onCellAnswerChange}
                             />
                             {!isSelfContainedVisual(p.visual.kind) && (
                               <div
@@ -243,20 +284,26 @@ export const GenericWorksheetSheet: React.FC<GenericWorksheetSheetProps> = ({
                           </div>
                         )}
 
-                        {showPracticeInput && (
+                        {showSingleInput && (
                           <div className="no-print mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
                             <input
                               type="text"
                               inputMode="text"
+                              data-practice-input="true"
                               aria-label={`第 ${p.index} 題作答`}
                               value={userVal}
                               onChange={(e) => onUserAnswerChange?.(p.index, e.target.value)}
                               placeholder={getInputPlaceholder(spec.code)}
-                              className={`w-36 rounded-lg border-2 px-2 py-1 text-center font-mono text-sm font-bold focus:outline-none ${inputBorder}`}
+                              style={{
+                                fontSize: `${Math.max(13, Math.round(fontSizePx * 0.85))}px`,
+                                width: `${Math.max(120, Math.round(fontSizePx * 7.2))}px`,
+                              }}
+                              className={`rounded-lg border-2 px-2 py-1 text-center font-mono font-bold focus:outline-none ${inputBorder}`}
                             />
                             {graded && (
                               <span
-                                className={`text-xs font-bold ${
+                                style={{ fontSize: `${Math.max(12, Math.round(fontSizePx * 0.72))}px` }}
+                                className={`font-bold ${
                                   correct ? 'text-emerald-600' : 'text-rose-600'
                                 }`}
                               >

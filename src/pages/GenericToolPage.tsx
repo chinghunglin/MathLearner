@@ -1,8 +1,11 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildAnswerUrl } from '../core/codec';
+import { focusFirstPracticeInput, handlePracticeEnterKey } from '../core/practiceFocus';
 import {
   computePracticeScore,
+  getProblemCellSpecs,
   isGenericAnswerCorrect,
+  isNumericAnswerCorrect,
   PracticeGradeSummary,
 } from '../core/practiceGrader';
 import { generateRandomSeed } from '../core/prng';
@@ -10,7 +13,7 @@ import { SiteSettings } from '../core/settings';
 import { encodeGenericConfig } from '../core/tools/registry';
 import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
 import { WorksheetFontSize } from '../core/types';
-import { GenericWorksheetSheet } from '../components/GenericWorksheetSheet';
+import { GenericWorksheetSheet, resolveGenericLayout } from '../components/GenericWorksheetSheet';
 import { PracticeToolbar } from '../components/PracticeToolbar';
 
 interface GenericToolPageProps {
@@ -107,7 +110,9 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   const [seed, setSeed] = useState<number>(() => generateRandomSeed());
   const [practiceMode, setPracticeMode] = useState<boolean>(false);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
+  const [cellAnswers, setCellAnswers] = useState<Record<string, string>>({});
   const [graded, setGraded] = useState<boolean>(false);
+  const practiceAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setPrefs(loadGenericPrefs(spec));
@@ -142,13 +147,48 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
     () => spec.generate(prefs.mode, prefs.level, prefs.count, seed),
     [spec, prefs.mode, prefs.level, prefs.count, seed],
   );
+  const recommendedPerPage = useMemo(
+    () => resolveGenericLayout(spec, problems, activeFontSizePx, siteSettings.worksheetColGapPx).perPage,
+    [spec, problems, activeFontSizePx, siteSettings.worksheetColGapPx],
+  );
 
   useEffect(() => {
     setUserAnswers({});
+    setCellAnswers({});
     setGraded(false);
   }, [featureCode]);
 
+  useEffect(() => {
+    if (!practiceMode) {
+      return;
+    }
+    const rafId = requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
+    return () => cancelAnimationFrame(rafId);
+  }, [practiceMode, featureCode]);
+
   const gradeSummary = useMemo<PracticeGradeSummary>(() => {
+    const allCells = problems.flatMap((p) => getProblemCellSpecs(p));
+    if (allCells.length > 0) {
+      let answered = 0;
+      let correct = 0;
+      for (const cell of allCells) {
+        const val = cellAnswers[cell.key] ?? '';
+        if (val.trim()) {
+          answered += 1;
+        }
+        if (isNumericAnswerCorrect(val, cell.expected)) {
+          correct += 1;
+        }
+      }
+      return {
+        total: allCells.length,
+        answered,
+        correct,
+        score: computePracticeScore(correct, allCells.length),
+        unitLabel: '格',
+      };
+    }
+
     let answered = 0;
     let correct = 0;
     for (const p of problems) {
@@ -165,11 +205,19 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
       answered,
       correct,
       score: computePracticeScore(correct, problems.length),
+      unitLabel: '題',
     };
-  }, [problems, userAnswers]);
+  }, [problems, userAnswers, cellAnswers]);
 
   const handleAnswerChange = (index: number, value: string) => {
     setUserAnswers((prev) => ({ ...prev, [index]: value }));
+    if (graded) {
+      setGraded(false);
+    }
+  };
+
+  const handleCellChange = (cellKey: string, value: string) => {
+    setCellAnswers((prev) => ({ ...prev, [cellKey]: value }));
     if (graded) {
       setGraded(false);
     }
@@ -237,7 +285,16 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">總題數（1～200）</label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-600">總題數（1～200）</label>
+              <button
+                type="button"
+                onClick={() => updatePref('count', recommendedPerPage)}
+                className="cursor-pointer rounded bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 hover:bg-teal-100"
+              >
+                填滿 1 頁（{recommendedPerPage}題）
+              </button>
+            </div>
             <input
               type="number"
               min={1}
@@ -354,20 +411,24 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 overflow-x-auto pb-10">
-          {spec.code !== 'HG' && (
-            <PracticeToolbar
-              enabled={practiceMode}
-              graded={graded}
-              summary={gradeSummary}
-              onToggle={() => setPracticeMode((prev) => !prev)}
-              onGrade={() => setGraded(true)}
-              onClear={() => {
-                setUserAnswers({});
-                setGraded(false);
-              }}
-            />
-          )}
+        <div
+          ref={practiceAreaRef}
+          onKeyDown={(e) => handlePracticeEnterKey(e, practiceAreaRef.current, () => setGraded(true))}
+          className="min-w-0 flex-1 overflow-x-auto pb-10"
+        >
+          <PracticeToolbar
+            enabled={practiceMode}
+            graded={graded}
+            summary={gradeSummary}
+            onToggle={() => setPracticeMode((prev) => !prev)}
+            onGrade={() => setGraded(true)}
+            onClear={() => {
+              setUserAnswers({});
+              setCellAnswers({});
+              setGraded(false);
+              requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
+            }}
+          />
 
           <GenericWorksheetSheet
             spec={spec}
@@ -382,9 +443,11 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             colGapPx={siteSettings.worksheetColGapPx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
+            cellAnswers={cellAnswers}
             graded={graded}
             score={graded ? gradeSummary.score : null}
             onUserAnswerChange={handleAnswerChange}
+            onCellAnswerChange={handleCellChange}
           />
 
           {prefs.answerView === 'compact' && (

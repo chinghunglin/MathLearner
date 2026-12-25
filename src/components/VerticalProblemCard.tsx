@@ -186,6 +186,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
               <input
                 type="text"
                 inputMode="numeric"
+                data-practice-input="true"
                 aria-label={`第 ${problem.index} 題答案`}
                 value={userAnswer}
                 onChange={(e) => onUserAnswerChange?.(e.target.value)}

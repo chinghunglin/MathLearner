@@ -1,9 +1,11 @@
 ﻿import { describe, expect, it } from 'vitest';
 import {
   computePracticeScore,
+  getProblemCellSpecs,
   isGenericAnswerCorrect,
   isNumericAnswerCorrect,
 } from '../practiceGrader';
+import { getToolSpecByCode } from '../tools/registry';
 
 describe('practice answer grader', () => {
   it('grades vertical numeric answers including full-width digits', () => {
@@ -27,5 +29,17 @@ describe('practice answer grader', () => {
   it('computes rounded 100-point score', () => {
     expect(computePracticeScore(19, 20)).toBe(95);
     expect(computePracticeScore(0, 0)).toBe(0);
+  });
+
+  it('extracts per-cell specs for multi-step tools like pyramid and area model', () => {
+    const pyramid = getToolSpecByCode('NP').generate('M1', 'L1', 1, 0x1234)[0];
+    const pyramidCells = getProblemCellSpecs(pyramid);
+    /* 3-layer bottom-up pyramid has 1 + 2 = 3 masked cells */
+    expect(pyramidCells).toHaveLength(3);
+
+    const area = getToolSpecByCode('AM').generate('M2', 'L2', 1, 0x1234)[0];
+    const areaCells = getProblemCellSpecs(area);
+    /* 2x2 area model has 4 partial products + 1 sum = 5 cells */
+    expect(areaCells).toHaveLength(5);
   });
 });
