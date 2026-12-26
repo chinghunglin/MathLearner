@@ -5,6 +5,8 @@
 
 已經發布到    https://chinghunglin.github.io/MathLearner
 
+本機開發啟動 npm run dev
+本機開啟網站 http://localhost:5173
 ---
 
 ## 一、電腦端啟動方式

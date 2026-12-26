@@ -1,17 +1,22 @@
 ﻿import React, { useEffect, useState } from 'react';
 import {
-  DEFAULT_COL_GAP_PX,
-  DEFAULT_WORKSHEET_FONT_SCALE,
-  getDefaultQrBaseUrl,
+  getDefaultSiteSettings,
+  isValidBarcodeWidthPx,
   isValidColGapPx,
+  isValidQrCodeSizePx,
+  MAX_BARCODE_WIDTH_PX,
   MAX_COL_GAP_PX,
+  MAX_QR_CODE_SIZE_PX,
   MAX_WORKSHEET_FONT_PX,
+  MIN_BARCODE_WIDTH_PX,
   MIN_COL_GAP_PX,
+  MIN_QR_CODE_SIZE_PX,
   MIN_WORKSHEET_FONT_PX,
   SiteSettings,
   validateWorksheetFontScale,
 } from '../core/settings';
 import { VerticalProblem, WorksheetFontScaleMap, WorksheetFontSize } from '../core/types';
+import { BarcodeStrip } from '../components/BarcodeStrip';
 import { VerticalProblemCard } from '../components/VerticalProblemCard';
 
 interface SettingsPageProps {
@@ -103,14 +108,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
     }
   };
 
+  const handleBarcodeWidthChange = (rawValue: string) => {
+    const parsed = Number.parseInt(rawValue, 10);
+    if (isValidBarcodeWidthPx(parsed)) {
+      onUpdate({ ...settings, barcodeWidthPx: parsed });
+    }
+  };
+
+  const handleQrCodeSizeChange = (rawValue: string) => {
+    const parsed = Number.parseInt(rawValue, 10);
+    if (isValidQrCodeSizePx(parsed)) {
+      onUpdate({ ...settings, qrCodeSizePx: parsed });
+    }
+  };
+
   const handleReset = () => {
-    const nextSettings: SiteSettings = {
-      uiFontSize: 'sm',
-      worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
-      worksheetColGapPx: DEFAULT_COL_GAP_PX,
-      defaultShowAnswerSheet: false,
-      qrBaseUrl: getDefaultQrBaseUrl(),
-    };
+    const nextSettings = getDefaultSiteSettings();
     onUpdate(nextSettings);
     setScaleDraft(toDraftStrings(nextSettings.worksheetFontScale));
     setScaleSavedMsg('已恢復預設值');
@@ -340,6 +353,102 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
             />
             開啟學習工具時預設一起顯示答案卷
           </label>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-base font-extrabold text-slate-900">考卷條碼與 QR Code 大小</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            調整 A4 練習卷頁首的一維條碼（Code 128）寬度與 QR Code 邊長，系統會自動維持安全間距避免與標題重疊。
+          </p>
+
+          <div className="mt-5 space-y-5">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">一維條碼寬度</h3>
+                  <p className="text-xs text-slate-500">
+                    調整範圍 {MIN_BARCODE_WIDTH_PX}～{MAX_BARCODE_WIDTH_PX}px（條碼高度與文字會等比例縮放）。
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={MIN_BARCODE_WIDTH_PX}
+                    max={MAX_BARCODE_WIDTH_PX}
+                    step={2}
+                    value={settings.barcodeWidthPx}
+                    onChange={(e) => handleBarcodeWidthChange(e.target.value)}
+                    className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+                  />
+                  <span className="text-xs font-bold text-slate-500">px</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={MIN_BARCODE_WIDTH_PX}
+                max={MAX_BARCODE_WIDTH_PX}
+                step={2}
+                value={settings.barcodeWidthPx}
+                onChange={(e) => handleBarcodeWidthChange(e.target.value)}
+                className="mt-3 w-full cursor-pointer accent-teal-700"
+              />
+            </div>
+
+            <div className="border-t border-slate-100 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">QR Code 大小</h3>
+                  <p className="text-xs text-slate-500">
+                    調整範圍 {MIN_QR_CODE_SIZE_PX}～{MAX_QR_CODE_SIZE_PX}px（正方形邊長）。
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={MIN_QR_CODE_SIZE_PX}
+                    max={MAX_QR_CODE_SIZE_PX}
+                    step={2}
+                    value={settings.qrCodeSizePx}
+                    onChange={(e) => handleQrCodeSizeChange(e.target.value)}
+                    className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+                  />
+                  <span className="text-xs font-bold text-slate-500">px</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={MIN_QR_CODE_SIZE_PX}
+                max={MAX_QR_CODE_SIZE_PX}
+                step={2}
+                value={settings.qrCodeSizePx}
+                onChange={(e) => handleQrCodeSizeChange(e.target.value)}
+                className="mt-3 w-full cursor-pointer accent-teal-700"
+              />
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+            <div className="mb-3 text-xs font-bold text-slate-500">
+              考卷頁首條碼與 QR Code 即時預覽
+            </div>
+            <div className="overflow-x-auto rounded-lg bg-white p-4">
+              <div className="flex min-w-[640px] items-center justify-between gap-3 border-b-2 border-slate-800 pb-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="text-base font-extrabold text-slate-900">國小數學練習卷（預覽）</div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    直式加減混合・3位數・共 20 題
+                  </div>
+                </div>
+                <BarcodeStrip
+                  featureCode="V1-VA-M-33-C-V-20-ABCD"
+                  answerUrl={`${settings.qrBaseUrl}#/ans?c=V1-VA-M-33-C-V-20-ABCD`}
+                  compact
+                  barcodeWidthPx={settings.barcodeWidthPx}
+                  qrCodeSizePx={settings.qrCodeSizePx}
+                />
+              </div>
+            </div>
+          </div>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

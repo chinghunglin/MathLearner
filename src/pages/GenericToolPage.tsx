@@ -431,7 +431,7 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
                 onChange={(e) => updatePref('showHeaderFields', e.target.checked)}
                 className="h-4 w-4 accent-teal-700"
               />
-              列印班級 / 姓名 / 日期 / 得分欄
+              列印班級 / 姓名 / 得分欄
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -519,6 +519,8 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             showHeaderFields={prefs.showHeaderFields}
             fontSizePx={activeFontSizePx}
             colGapPx={siteSettings.worksheetColGapPx}
+            barcodeWidthPx={siteSettings.barcodeWidthPx}
+            qrCodeSizePx={siteSettings.qrCodeSizePx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
             cellAnswers={cellAnswers}
@@ -545,6 +547,8 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
                 showHeaderFields={prefs.showHeaderFields}
                 fontSizePx={activeFontSizePx}
                 colGapPx={siteSettings.worksheetColGapPx}
+                barcodeWidthPx={siteSettings.barcodeWidthPx}
+                qrCodeSizePx={siteSettings.qrCodeSizePx}
                 pageBreakBefore
               />
             </div>

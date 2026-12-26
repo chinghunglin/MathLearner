@@ -454,7 +454,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 onChange={(e) => updateConfig('showHeaderFields', e.target.checked)}
                 className="h-4 w-4 accent-teal-700"
               />
-              列印班級 / 姓名 / 日期 / 得分欄
+              列印班級 / 姓名 / 得分欄
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -550,6 +550,8 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             showAnswer={false}
             fontSizePx={activeFontSizePx}
             colGapPx={colGapPx}
+            barcodeWidthPx={siteSettings.barcodeWidthPx}
+            qrCodeSizePx={siteSettings.qrCodeSizePx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
             gradeMode={gradeMode}
@@ -572,6 +574,8 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 showAnswer
                 fontSizePx={activeFontSizePx}
                 colGapPx={colGapPx}
+                barcodeWidthPx={siteSettings.barcodeWidthPx}
+                qrCodeSizePx={siteSettings.qrCodeSizePx}
                 pageBreakBefore
               />
             </div>

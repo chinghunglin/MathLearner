@@ -1,5 +1,17 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { isValidColGapPx, validateWorksheetFontScale } from '../settings';
+import {
+  DEFAULT_BARCODE_WIDTH_PX,
+  DEFAULT_QR_CODE_SIZE_PX,
+  getDefaultSiteSettings,
+  isValidBarcodeWidthPx,
+  isValidColGapPx,
+  isValidQrCodeSizePx,
+  MAX_BARCODE_WIDTH_PX,
+  MAX_QR_CODE_SIZE_PX,
+  MIN_BARCODE_WIDTH_PX,
+  MIN_QR_CODE_SIZE_PX,
+  validateWorksheetFontScale,
+} from '../settings';
 
 describe('worksheet font scale validation', () => {
   it('accepts strictly increasing integers within 8..100', () => {
@@ -26,5 +38,29 @@ describe('worksheet font scale validation', () => {
     expect(isValidColGapPx(-1)).toBe(false);
     expect(isValidColGapPx(61)).toBe(false);
     expect(isValidColGapPx(12.5)).toBe(false);
+  });
+
+  it('validates barcode width range and defaults', () => {
+    expect(isValidBarcodeWidthPx(MIN_BARCODE_WIDTH_PX)).toBe(true);
+    expect(isValidBarcodeWidthPx(DEFAULT_BARCODE_WIDTH_PX)).toBe(true);
+    expect(isValidBarcodeWidthPx(MAX_BARCODE_WIDTH_PX)).toBe(true);
+    expect(isValidBarcodeWidthPx(MIN_BARCODE_WIDTH_PX - 1)).toBe(false);
+    expect(isValidBarcodeWidthPx(MAX_BARCODE_WIDTH_PX + 1)).toBe(false);
+    expect(isValidBarcodeWidthPx(200.5)).toBe(false);
+  });
+
+  it('validates QR code size range and defaults', () => {
+    expect(isValidQrCodeSizePx(MIN_QR_CODE_SIZE_PX)).toBe(true);
+    expect(isValidQrCodeSizePx(DEFAULT_QR_CODE_SIZE_PX)).toBe(true);
+    expect(isValidQrCodeSizePx(MAX_QR_CODE_SIZE_PX)).toBe(true);
+    expect(isValidQrCodeSizePx(MIN_QR_CODE_SIZE_PX - 1)).toBe(false);
+    expect(isValidQrCodeSizePx(MAX_QR_CODE_SIZE_PX + 1)).toBe(false);
+    expect(isValidQrCodeSizePx(76.5)).toBe(false);
+  });
+
+  it('includes enlarged barcode and QR defaults in site settings', () => {
+    const defaults = getDefaultSiteSettings();
+    expect(defaults.barcodeWidthPx).toBe(DEFAULT_BARCODE_WIDTH_PX);
+    expect(defaults.qrCodeSizePx).toBe(DEFAULT_QR_CODE_SIZE_PX);
   });
 });

@@ -13,6 +13,8 @@ import { WorksheetSheet } from '../components/WorksheetSheet';
 interface AnswerLookupPageProps {
   initialCode: string;
   uiFontSize: WorksheetFontSize;
+  barcodeWidthPx?: number;
+  qrCodeSizePx?: number;
   onCodeChange: (featureCode: string) => void;
 }
 
@@ -28,6 +30,8 @@ function getCurrentOriginBase(): string {
 export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
   initialCode,
   uiFontSize,
+  barcodeWidthPx,
+  qrCodeSizePx,
   onCodeChange,
 }) => {
   const [inputCode, setInputCode] = useState<string>(initialCode);
@@ -231,6 +235,8 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                 featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
+                barcodeWidthPx={barcodeWidthPx}
+                qrCodeSizePx={qrCodeSizePx}
               />
             </div>
           )}
@@ -302,6 +308,8 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                 showHeaderFields
                 fontSizePx={18}
                 colGapPx={12}
+                barcodeWidthPx={barcodeWidthPx}
+                qrCodeSizePx={qrCodeSizePx}
               />
             </div>
           )}

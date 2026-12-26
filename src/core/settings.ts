@@ -4,6 +4,8 @@ export interface SiteSettings {
   uiFontSize: WorksheetFontSize;
   worksheetFontScale: WorksheetFontScaleMap;
   worksheetColGapPx: number;
+  barcodeWidthPx: number;
+  qrCodeSizePx: number;
   defaultShowAnswerSheet: boolean;
   qrBaseUrl: string;
 }
@@ -18,6 +20,12 @@ export const MAX_WORKSHEET_FONT_PX = 100;
 export const MIN_COL_GAP_PX = 0;
 export const MAX_COL_GAP_PX = 60;
 export const DEFAULT_COL_GAP_PX = 6;
+export const MIN_BARCODE_WIDTH_PX = 140;
+export const MAX_BARCODE_WIDTH_PX = 300;
+export const DEFAULT_BARCODE_WIDTH_PX = 240;
+export const MIN_QR_CODE_SIZE_PX = 48;
+export const MAX_QR_CODE_SIZE_PX = 120;
+export const DEFAULT_QR_CODE_SIZE_PX = 76;
 
 export const DEFAULT_WORKSHEET_FONT_SCALE: WorksheetFontScaleMap = {
   sm: 18,
@@ -41,6 +49,8 @@ export function getDefaultSiteSettings(): SiteSettings {
     uiFontSize: 'sm',
     worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
     worksheetColGapPx: DEFAULT_COL_GAP_PX,
+    barcodeWidthPx: DEFAULT_BARCODE_WIDTH_PX,
+    qrCodeSizePx: DEFAULT_QR_CODE_SIZE_PX,
     defaultShowAnswerSheet: false,
     qrBaseUrl: getDefaultQrBaseUrl(),
   };
@@ -48,6 +58,14 @@ export function getDefaultSiteSettings(): SiteSettings {
 
 export function isValidColGapPx(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_COL_GAP_PX && value <= MAX_COL_GAP_PX;
+}
+
+export function isValidBarcodeWidthPx(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_BARCODE_WIDTH_PX && value <= MAX_BARCODE_WIDTH_PX;
+}
+
+export function isValidQrCodeSizePx(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_QR_CODE_SIZE_PX && value <= MAX_QR_CODE_SIZE_PX;
 }
 
 function isValidFontSizeKey(value: unknown): value is WorksheetFontSize {
@@ -127,6 +145,14 @@ export function loadSiteSettings(): SiteSettings {
         typeof parsed.worksheetColGapPx === 'number' && isValidColGapPx(parsed.worksheetColGapPx)
           ? parsed.worksheetColGapPx
           : defaults.worksheetColGapPx,
+      barcodeWidthPx:
+        typeof parsed.barcodeWidthPx === 'number' && isValidBarcodeWidthPx(parsed.barcodeWidthPx)
+          ? parsed.barcodeWidthPx
+          : defaults.barcodeWidthPx,
+      qrCodeSizePx:
+        typeof parsed.qrCodeSizePx === 'number' && isValidQrCodeSizePx(parsed.qrCodeSizePx)
+          ? parsed.qrCodeSizePx
+          : defaults.qrCodeSizePx,
       defaultShowAnswerSheet:
         typeof parsed.defaultShowAnswerSheet === 'boolean'
           ? parsed.defaultShowAnswerSheet

@@ -21,6 +21,8 @@ interface WorksheetSheetProps {
   showAnswer: boolean;
   fontSizePx?: number;
   colGapPx?: number;
+  barcodeWidthPx?: number;
+  qrCodeSizePx?: number;
   pageBreakBefore?: boolean;
   practiceMode?: boolean;
   userAnswers?: Record<number, string>;
@@ -51,6 +53,8 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
   showAnswer,
   fontSizePx = 18,
   colGapPx = 6,
+  barcodeWidthPx,
+  qrCodeSizePx,
   pageBreakBefore = false,
   practiceMode = false,
   userAnswers,
@@ -111,10 +115,9 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                   <p className="truncate text-[11px] font-medium text-slate-500">{subtitle}</p>
 
                   {config.showHeaderFields && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1.5 text-xs font-semibold leading-7 text-slate-700">
                       <span>班級：_______</span>
                       <span>姓名：___________</span>
-                      <span>日期：___ / ___</span>
                       <span>
                         得分：
                         {practiceMode && gradeMode === 'full' && score !== null ? (
@@ -127,7 +130,13 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                   )}
                 </div>
 
-                <BarcodeStrip featureCode={featureCode} answerUrl={answerUrl} compact />
+                <BarcodeStrip
+                  featureCode={featureCode}
+                  answerUrl={answerUrl}
+                  compact
+                  barcodeWidthPx={barcodeWidthPx}
+                  qrCodeSizePx={qrCodeSizePx}
+                />
               </header>
             ) : (
               <header className="mb-3 flex items-center justify-between gap-2 border-b border-slate-300 pb-1.5">

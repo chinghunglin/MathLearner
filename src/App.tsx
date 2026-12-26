@@ -71,6 +71,8 @@ export const App: React.FC = () => {
         <AnswerLookupPage
           initialCode={code}
           uiFontSize={siteSettings.uiFontSize}
+          barcodeWidthPx={siteSettings.barcodeWidthPx}
+          qrCodeSizePx={siteSettings.qrCodeSizePx}
           onCodeChange={(nextCode) => navigate(`#/ans?c=${encodeURIComponent(nextCode)}`)}
         />
       )}
