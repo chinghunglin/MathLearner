@@ -45,12 +45,19 @@ const CHAR_TO_DM: Record<string, DisplayMode> = {
   H: 'horizontal',
 };
 
-const FEATURE_CODE_REGEX = /V1-VA-[ASM][1-4]{2}[ANRC][VH]-\d{2,3}-[0-9A-F]{8}/i;
+const FEATURE_CODE_REGEX = /V1-VA-[ASM][1-7]{2}[ANRC][VH]-\d{2,3}-[0-9A-F]{8}/i;
 const ANY_TOOL_CODE_REGEX =
-  /V1-(?:VA-[ASM][1-4]{2}[ANRC][VH]|(?:VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP)-M[1-4]L[1-3])-\d{2,3}-[0-9A-F]{8}/i;
+  /V1-(?:VA-[ASM][1-7]{2}[ANRC][VH]|(?:VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP)-M[1-4]L[1-3])-\d{2,3}-[0-9A-F]{8}/i;
 
 function isValidDigitCount(value: number): value is DigitCount {
-  return value >= 1 && value <= 4;
+  return Number.isInteger(value) && value >= 1 && value <= 7;
+}
+
+export function derivePageSeed(baseSeed: number, pageIndex: number): number {
+  if (pageIndex <= 0) {
+    return baseSeed >>> 0;
+  }
+  return ((baseSeed >>> 0) + Math.imul(pageIndex, 0x9e3779b1)) >>> 0;
 }
 
 function isValidProblemCount(value: number): boolean {

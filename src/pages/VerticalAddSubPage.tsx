@@ -1,6 +1,10 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { buildAnswerUrl, encodeVerticalConfig } from '../core/codec';
-import { computeCountForPages, computePageCapacity } from '../core/layoutMetrics';
+import { buildAnswerUrl, derivePageSeed, encodeVerticalConfig } from '../core/codec';
+import {
+  computeCountForPages,
+  computePageCapacity,
+  splitCountIntoPages,
+} from '../core/layoutMetrics';
 import {
   focusFirstPracticeInput,
   focusNextEmptyPracticeInput,
@@ -27,12 +31,11 @@ import {
   DisplayMode,
   OperationMode,
   VerticalAddSubConfig,
-  VerticalProblem,
   WorksheetFontSize,
 } from '../core/types';
 import { generateVerticalProblems } from '../core/verticalAddSub';
 import { PracticeToolbar } from '../components/PracticeToolbar';
-import { WorksheetSheet } from '../components/WorksheetSheet';
+import { VerticalWorksheetPageData, WorksheetSheet } from '../components/WorksheetSheet';
 
 interface VerticalAddSubPageProps {
   siteSettings: SiteSettings;
@@ -58,27 +61,32 @@ const UPPER_GRADE_PRESETS: GradePreset[] = [
 ];
 
 interface CompactAnswerGridProps {
-  problems: VerticalProblem[];
-  featureCode: string;
+  pages: VerticalWorksheetPageData[];
 }
 
-const CompactAnswerGrid: React.FC<CompactAnswerGridProps> = ({ problems, featureCode }) => (
-  <div className="no-print mx-auto mt-6 max-w-[210mm] rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-    <div className="mb-3 flex items-center justify-between border-b border-rose-100 pb-2">
-      <h3 className="text-base font-extrabold text-rose-700">精簡對答案清單</h3>
-      <span className="font-mono text-xs text-slate-500">{featureCode}</span>
-    </div>
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
-      {problems.map((p) => (
-        <div
-          key={p.index}
-          className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-        >
-          <span className="font-semibold text-slate-500">#{p.index}</span>
-          <span className="font-mono font-extrabold text-rose-600">{p.answer}</span>
+const CompactAnswerGrid: React.FC<CompactAnswerGridProps> = ({ pages }) => (
+  <div className="no-print mx-auto mt-6 max-w-[210mm] space-y-4 rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
+    {pages.map((page) => (
+      <div key={page.pageIndex}>
+        <div className="mb-3 flex items-center justify-between border-b border-rose-100 pb-2">
+          <h3 className="text-base font-extrabold text-rose-700">
+            精簡對答案清單{pages.length > 1 ? `（第 ${page.pageIndex + 1}/${pages.length} 頁）` : ''}
+          </h3>
+          <span className="font-mono text-xs text-slate-500">{page.featureCode}</span>
         </div>
-      ))}
-    </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
+          {page.problems.map((p) => (
+            <div
+              key={`${page.pageIndex}-${p.index}`}
+              className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+            >
+              <span className="font-semibold text-slate-500">#{p.index}</span>
+              <span className="font-mono font-extrabold text-rose-600">{p.answer}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
   </div>
 );
 
@@ -153,10 +161,12 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const qrBaseUrl = siteSettings.qrBaseUrl;
   const activeFontSizePx = siteSettings.worksheetFontScale[fontSize];
   const colGapPx = siteSettings.worksheetColGapPx;
+  const printMarginMm = siteSettings.printMarginMm;
   const maxDigits = Math.max(config.digitsA, config.digitsB);
   const pageMetrics = useMemo(
-    () => computePageCapacity(maxDigits, activeFontSizePx, config.displayMode, colGapPx),
-    [maxDigits, activeFontSizePx, config.displayMode, colGapPx],
+    () =>
+      computePageCapacity(maxDigits, activeFontSizePx, config.displayMode, colGapPx, printMarginMm),
+    [maxDigits, activeFontSizePx, config.displayMode, colGapPx, printMarginMm],
   );
 
   const effectiveCount = useMemo(() => {
@@ -181,14 +191,43 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
     onUpdateSiteSettings({ ...siteSettings, qrBaseUrl: nextUrl });
   };
 
-  const featureCode = useMemo(() => encodeVerticalConfig(effectiveConfig), [effectiveConfig]);
-  const answerUrl = useMemo(() => buildAnswerUrl(qrBaseUrl, featureCode), [qrBaseUrl, featureCode]);
-  const problems = useMemo(() => generateVerticalProblems(effectiveConfig), [effectiveConfig]);
+  const worksheetPages = useMemo<VerticalWorksheetPageData[]>(() => {
+    const pageCounts = splitCountIntoPages(effectiveCount, pageMetrics.perFirstPage);
+    let offset = 0;
+    return pageCounts.map((pageCount, pageIndex) => {
+      const pageConfig: VerticalAddSubConfig = {
+        ...effectiveConfig,
+        count: pageCount,
+        seed: derivePageSeed(effectiveConfig.seed, pageIndex),
+      };
+      const pageCode = encodeVerticalConfig(pageConfig);
+      const pageData: VerticalWorksheetPageData = {
+        pageIndex,
+        featureCode: pageCode,
+        answerUrl: buildAnswerUrl(qrBaseUrl, pageCode),
+        problems: generateVerticalProblems(pageConfig),
+        globalStartIndex: offset,
+      };
+      offset += pageCount;
+      return pageData;
+    });
+  }, [effectiveConfig, effectiveCount, pageMetrics.perFirstPage, qrBaseUrl]);
+
+  const featureCode = worksheetPages[0]?.featureCode ?? encodeVerticalConfig(effectiveConfig);
+  const answerUrl = worksheetPages[0]?.answerUrl ?? buildAnswerUrl(qrBaseUrl, featureCode);
+  const problems = useMemo(
+    () => worksheetPages.flatMap((page) => page.problems),
+    [worksheetPages],
+  );
+  const pagesSignature = useMemo(
+    () => worksheetPages.map((page) => page.featureCode).join('|'),
+    [worksheetPages],
+  );
 
   useEffect(() => {
     setUserAnswers({});
     setGradeMode('none');
-  }, [featureCode]);
+  }, [pagesSignature]);
 
   useEffect(() => {
     if (!practiceMode) {
@@ -196,27 +235,31 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
     }
     const rafId = requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
     return () => cancelAnimationFrame(rafId);
-  }, [practiceMode, featureCode]);
+  }, [practiceMode, pagesSignature]);
 
   const gradeSummary = useMemo<PracticeGradeSummary>(() => {
+    let total = 0;
     let answered = 0;
     let correct = 0;
-    for (const p of problems) {
-      const val = userAnswers[p.index] ?? '';
-      if (val.trim()) {
-        answered += 1;
-      }
-      if (isNumericAnswerCorrect(val, p.answer)) {
-        correct += 1;
+    for (const page of worksheetPages) {
+      for (const p of page.problems) {
+        total += 1;
+        const val = userAnswers[page.globalStartIndex + p.index] ?? '';
+        if (val.trim()) {
+          answered += 1;
+        }
+        if (isNumericAnswerCorrect(val, p.answer)) {
+          correct += 1;
+        }
       }
     }
     return {
-      total: problems.length,
+      total,
       answered,
       correct,
-      score: computePracticeScore(correct, problems.length),
+      score: computePracticeScore(correct, total),
     };
-  }, [problems, userAnswers]);
+  }, [worksheetPages, userAnswers]);
 
   const handleAnswerChange = (index: number, value: string) => {
     setUserAnswers((prev) => ({ ...prev, [index]: value }));
@@ -247,15 +290,24 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
           data-ui-font={siteSettings.uiFontSize}
           className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
         >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <h1 className="text-lg font-extrabold text-slate-900">直式加減設定</h1>
-            <button
-              type="button"
-              onClick={regenerateSeed}
-              className="cursor-pointer rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-            >
-              換新題目
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+              >
+                列印
+              </button>
+              <button
+                type="button"
+                onClick={regenerateSeed}
+                className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+              >
+                換新題目
+              </button>
+            </div>
           </div>
 
           <div>
@@ -313,7 +365,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 onChange={(e) => updateConfig('digitsA', Number(e.target.value) as DigitCount)}
                 className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold"
               >
-                {[1, 2, 3, 4].map((d) => (
+                {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                   <option key={d} value={d}>
                     {d} 位數
                   </option>
@@ -327,7 +379,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 onChange={(e) => updateConfig('digitsB', Number(e.target.value) as DigitCount)}
                 className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold"
               >
-                {[1, 2, 3, 4].map((d) => (
+                {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                   <option key={d} value={d}>
                     {d} 位數
                   </option>
@@ -545,13 +597,16 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             title={title}
             config={effectiveConfig}
             problems={problems}
+            pages={worksheetPages}
             featureCode={featureCode}
             answerUrl={answerUrl}
             showAnswer={false}
             fontSizePx={activeFontSizePx}
             colGapPx={colGapPx}
+            printMarginMm={printMarginMm}
             barcodeWidthPx={siteSettings.barcodeWidthPx}
             qrCodeSizePx={siteSettings.qrCodeSizePx}
+            barcodeQrGapPx={siteSettings.barcodeQrGapPx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
             gradeMode={gradeMode}
@@ -559,9 +614,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             onUserAnswerChange={handleAnswerChange}
           />
 
-          {answerView === 'compact' && (
-            <CompactAnswerGrid problems={problems} featureCode={featureCode} />
-          )}
+          {answerView === 'compact' && <CompactAnswerGrid pages={worksheetPages} />}
 
           {(answerView === 'sheet' || printWithAnswer) && (
             <div className={printWithAnswer ? '' : 'no-print'}>
@@ -569,13 +622,16 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 title={title}
                 config={effectiveConfig}
                 problems={problems}
+                pages={worksheetPages}
                 featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
                 fontSizePx={activeFontSizePx}
                 colGapPx={colGapPx}
+                printMarginMm={printMarginMm}
                 barcodeWidthPx={siteSettings.barcodeWidthPx}
                 qrCodeSizePx={siteSettings.qrCodeSizePx}
+                barcodeQrGapPx={siteSettings.barcodeQrGapPx}
                 pageBreakBefore
               />
             </div>

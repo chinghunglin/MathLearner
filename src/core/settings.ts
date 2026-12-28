@@ -4,8 +4,10 @@ export interface SiteSettings {
   uiFontSize: WorksheetFontSize;
   worksheetFontScale: WorksheetFontScaleMap;
   worksheetColGapPx: number;
+  printMarginMm: number;
   barcodeWidthPx: number;
   qrCodeSizePx: number;
+  barcodeQrGapPx: number;
   defaultShowAnswerSheet: boolean;
   qrBaseUrl: string;
 }
@@ -20,12 +22,18 @@ export const MAX_WORKSHEET_FONT_PX = 100;
 export const MIN_COL_GAP_PX = 0;
 export const MAX_COL_GAP_PX = 60;
 export const DEFAULT_COL_GAP_PX = 6;
+export const MIN_PRINT_MARGIN_MM = 5;
+export const MAX_PRINT_MARGIN_MM = 25;
+export const DEFAULT_PRINT_MARGIN_MM = 10;
 export const MIN_BARCODE_WIDTH_PX = 140;
 export const MAX_BARCODE_WIDTH_PX = 300;
 export const DEFAULT_BARCODE_WIDTH_PX = 240;
 export const MIN_QR_CODE_SIZE_PX = 48;
 export const MAX_QR_CODE_SIZE_PX = 120;
 export const DEFAULT_QR_CODE_SIZE_PX = 76;
+export const MIN_BARCODE_QR_GAP_PX = 8;
+export const MAX_BARCODE_QR_GAP_PX = 80;
+export const DEFAULT_BARCODE_QR_GAP_PX = 30;
 
 export const DEFAULT_WORKSHEET_FONT_SCALE: WorksheetFontScaleMap = {
   sm: 18,
@@ -49,8 +57,10 @@ export function getDefaultSiteSettings(): SiteSettings {
     uiFontSize: 'sm',
     worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
     worksheetColGapPx: DEFAULT_COL_GAP_PX,
+    printMarginMm: DEFAULT_PRINT_MARGIN_MM,
     barcodeWidthPx: DEFAULT_BARCODE_WIDTH_PX,
     qrCodeSizePx: DEFAULT_QR_CODE_SIZE_PX,
+    barcodeQrGapPx: DEFAULT_BARCODE_QR_GAP_PX,
     defaultShowAnswerSheet: false,
     qrBaseUrl: getDefaultQrBaseUrl(),
   };
@@ -60,12 +70,22 @@ export function isValidColGapPx(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_COL_GAP_PX && value <= MAX_COL_GAP_PX;
 }
 
+export function isValidPrintMarginMm(value: number): boolean {
+  return Number.isInteger(value) && value >= MIN_PRINT_MARGIN_MM && value <= MAX_PRINT_MARGIN_MM;
+}
+
 export function isValidBarcodeWidthPx(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_BARCODE_WIDTH_PX && value <= MAX_BARCODE_WIDTH_PX;
 }
 
 export function isValidQrCodeSizePx(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_QR_CODE_SIZE_PX && value <= MAX_QR_CODE_SIZE_PX;
+}
+
+export function isValidBarcodeQrGapPx(value: number): boolean {
+  return (
+    Number.isInteger(value) && value >= MIN_BARCODE_QR_GAP_PX && value <= MAX_BARCODE_QR_GAP_PX
+  );
 }
 
 function isValidFontSizeKey(value: unknown): value is WorksheetFontSize {
@@ -145,6 +165,10 @@ export function loadSiteSettings(): SiteSettings {
         typeof parsed.worksheetColGapPx === 'number' && isValidColGapPx(parsed.worksheetColGapPx)
           ? parsed.worksheetColGapPx
           : defaults.worksheetColGapPx,
+      printMarginMm:
+        typeof parsed.printMarginMm === 'number' && isValidPrintMarginMm(parsed.printMarginMm)
+          ? parsed.printMarginMm
+          : defaults.printMarginMm,
       barcodeWidthPx:
         typeof parsed.barcodeWidthPx === 'number' && isValidBarcodeWidthPx(parsed.barcodeWidthPx)
           ? parsed.barcodeWidthPx
@@ -153,6 +177,10 @@ export function loadSiteSettings(): SiteSettings {
         typeof parsed.qrCodeSizePx === 'number' && isValidQrCodeSizePx(parsed.qrCodeSizePx)
           ? parsed.qrCodeSizePx
           : defaults.qrCodeSizePx,
+      barcodeQrGapPx:
+        typeof parsed.barcodeQrGapPx === 'number' && isValidBarcodeQrGapPx(parsed.barcodeQrGapPx)
+          ? parsed.barcodeQrGapPx
+          : defaults.barcodeQrGapPx,
       defaultShowAnswerSheet:
         typeof parsed.defaultShowAnswerSheet === 'boolean'
           ? parsed.defaultShowAnswerSheet

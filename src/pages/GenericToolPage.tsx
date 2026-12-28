@@ -1,5 +1,6 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { buildAnswerUrl } from '../core/codec';
+import { buildAnswerUrl, derivePageSeed } from '../core/codec';
+import { splitCountIntoPages } from '../core/layoutMetrics';
 import {
   focusFirstPracticeInput,
   focusNextEmptyPracticeInput,
@@ -16,10 +17,14 @@ import {
 import { generateRandomSeed } from '../core/prng';
 import { SiteSettings } from '../core/settings';
 import { encodeGenericConfig } from '../core/tools/registry';
-import { GenericMathProblem, ToolSpec } from '../core/tools/toolTypes';
+import { ToolSpec } from '../core/tools/toolTypes';
 import { WorksheetFontSize } from '../core/types';
 import { getInternationalGuideById } from '../data/internationalGuides';
-import { GenericWorksheetSheet, resolveGenericLayout } from '../components/GenericWorksheetSheet';
+import {
+  GenericWorksheetPageData,
+  GenericWorksheetSheet,
+  resolveGenericLayout,
+} from '../components/GenericWorksheetSheet';
 import { PracticeToolbar } from '../components/PracticeToolbar';
 
 interface GenericToolPageProps {
@@ -109,26 +114,29 @@ function loadGenericPrefs(spec: ToolSpec, defaultShowAnswer: boolean): SavedGene
   }
 }
 
-const CompactGenericAnswers: React.FC<{ problems: GenericMathProblem[]; featureCode: string }> = ({
-  problems,
-  featureCode,
-}) => (
-  <div className="no-print mx-auto mt-6 max-w-[210mm] rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-    <div className="mb-3 flex items-center justify-between border-b border-rose-100 pb-2">
-      <h3 className="text-base font-extrabold text-rose-700">精簡對答案清單</h3>
-      <span className="font-mono text-xs text-slate-500">{featureCode}</span>
-    </div>
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-      {problems.map((p) => (
-        <div
-          key={p.index}
-          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-        >
-          <span className="font-semibold text-slate-500">#{p.index}</span>
-          <span className="truncate font-mono font-extrabold text-rose-600">{p.answerText}</span>
+const CompactGenericAnswers: React.FC<{ pages: GenericWorksheetPageData[] }> = ({ pages }) => (
+  <div className="no-print mx-auto mt-6 max-w-[210mm] space-y-4 rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
+    {pages.map((page) => (
+      <div key={page.pageIndex}>
+        <div className="mb-3 flex items-center justify-between border-b border-rose-100 pb-2">
+          <h3 className="text-base font-extrabold text-rose-700">
+            精簡對答案清單{pages.length > 1 ? `（第 ${page.pageIndex + 1}/${pages.length} 頁）` : ''}
+          </h3>
+          <span className="font-mono text-xs text-slate-500">{page.featureCode}</span>
         </div>
-      ))}
-    </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+          {page.problems.map((p) => (
+            <div
+              key={`${page.pageIndex}-${p.index}`}
+              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+            >
+              <span className="font-semibold text-slate-500">#{p.index}</span>
+              <span className="truncate font-mono font-extrabold text-rose-600">{p.answerText}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
   </div>
 );
 
@@ -157,45 +165,66 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   }, [spec.code, prefs]);
 
   const activeFontSizePx = siteSettings.worksheetFontScale[prefs.fontSize];
+  const printMarginMm = siteSettings.printMarginMm;
   const probeProblems = useMemo(
     () => spec.generate(prefs.mode, prefs.level, 1, seed),
     [spec, prefs.mode, prefs.level, seed],
   );
   const recommendedPerPage = useMemo(
     () =>
-      resolveGenericLayout(spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx)
-        .perPage,
-    [spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx],
+      resolveGenericLayout(
+        spec,
+        probeProblems,
+        activeFontSizePx,
+        siteSettings.worksheetColGapPx,
+        printMarginMm,
+      ).perPage,
+    [spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx, printMarginMm],
   );
   const fillPages = getFillPageNumber(prefs.countMode);
   const effectiveCount =
     fillPages > 0 ? Math.min(500, recommendedPerPage * fillPages) : prefs.count;
 
-  const featureCode = useMemo(
-    () =>
-      encodeGenericConfig({
+  const worksheetPages = useMemo<GenericWorksheetPageData[]>(() => {
+    const pageCounts = splitCountIntoPages(effectiveCount, recommendedPerPage);
+    let offset = 0;
+    return pageCounts.map((pageCount, pageIndex) => {
+      const pageSeed = derivePageSeed(seed, pageIndex);
+      const pageCode = encodeGenericConfig({
         code: spec.code,
         mode: prefs.mode,
         level: prefs.level,
-        count: effectiveCount,
-        seed,
-      }),
-    [spec.code, prefs.mode, prefs.level, effectiveCount, seed],
-  );
-  const answerUrl = useMemo(
-    () => buildAnswerUrl(siteSettings.qrBaseUrl, featureCode),
-    [siteSettings.qrBaseUrl, featureCode],
-  );
+        count: pageCount,
+        seed: pageSeed,
+      });
+      const pageData: GenericWorksheetPageData = {
+        pageIndex,
+        featureCode: pageCode,
+        answerUrl: buildAnswerUrl(siteSettings.qrBaseUrl, pageCode),
+        problems: spec.generate(prefs.mode, prefs.level, pageCount, pageSeed),
+        globalStartIndex: offset,
+      };
+      offset += pageCount;
+      return pageData;
+    });
+  }, [spec, prefs.mode, prefs.level, effectiveCount, recommendedPerPage, seed, siteSettings.qrBaseUrl]);
+
+  const featureCode = worksheetPages[0]?.featureCode ?? '';
+  const answerUrl = worksheetPages[0]?.answerUrl ?? '';
   const problems = useMemo(
-    () => spec.generate(prefs.mode, prefs.level, effectiveCount, seed),
-    [spec, prefs.mode, prefs.level, effectiveCount, seed],
+    () => worksheetPages.flatMap((page) => page.problems),
+    [worksheetPages],
+  );
+  const pagesSignature = useMemo(
+    () => worksheetPages.map((page) => page.featureCode).join('|'),
+    [worksheetPages],
   );
 
   useEffect(() => {
     setUserAnswers({});
     setCellAnswers({});
     setGradeMode('none');
-  }, [featureCode]);
+  }, [pagesSignature]);
 
   useEffect(() => {
     if (!practiceMode) {
@@ -203,10 +232,14 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
     }
     const rafId = requestAnimationFrame(() => focusFirstPracticeInput(practiceAreaRef.current));
     return () => cancelAnimationFrame(rafId);
-  }, [practiceMode, featureCode]);
+  }, [practiceMode, pagesSignature]);
 
   const gradeSummary = useMemo<PracticeGradeSummary>(() => {
-    const allCells = problems.flatMap((p) => getProblemCellSpecs(p));
+    const allCells = worksheetPages.flatMap((page) =>
+      page.problems.flatMap((p) =>
+        getProblemCellSpecs({ ...p, index: page.globalStartIndex + p.index }),
+      ),
+    );
     if (allCells.length > 0) {
       let answered = 0;
       let correct = 0;
@@ -228,25 +261,29 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
       };
     }
 
+    let total = 0;
     let answered = 0;
     let correct = 0;
-    for (const p of problems) {
-      const val = userAnswers[p.index] ?? '';
-      if (val.trim()) {
-        answered += 1;
-      }
-      if (isGenericAnswerCorrect(val, p.answerText)) {
-        correct += 1;
+    for (const page of worksheetPages) {
+      for (const p of page.problems) {
+        total += 1;
+        const val = userAnswers[page.globalStartIndex + p.index] ?? '';
+        if (val.trim()) {
+          answered += 1;
+        }
+        if (isGenericAnswerCorrect(val, p.answerText)) {
+          correct += 1;
+        }
       }
     }
     return {
-      total: problems.length,
+      total,
       answered,
       correct,
-      score: computePracticeScore(correct, problems.length),
+      score: computePracticeScore(correct, total),
       unitLabel: '題',
     };
-  }, [problems, userAnswers, cellAnswers]);
+  }, [worksheetPages, userAnswers, cellAnswers]);
 
   const handleAnswerChange = (index: number, value: string) => {
     setUserAnswers((prev) => ({ ...prev, [index]: value }));
@@ -279,15 +316,24 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
           className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
         >
           <div className="border-b border-slate-100 pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="text-lg font-extrabold text-slate-900">{spec.title}</h1>
-              <button
-                type="button"
-                onClick={() => setSeed(generateRandomSeed())}
-                className="shrink-0 cursor-pointer rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
-              >
-                換新題目
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+                >
+                  列印
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSeed(generateRandomSeed())}
+                  className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+                >
+                  換新題目
+                </button>
+              </div>
             </div>
 
             {internationalGuide && (
@@ -513,14 +559,17 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             title={prefs.title}
             subtitle={subtitle}
             problems={problems}
+            pages={worksheetPages}
             featureCode={featureCode}
             answerUrl={answerUrl}
             showAnswer={false}
             showHeaderFields={prefs.showHeaderFields}
             fontSizePx={activeFontSizePx}
             colGapPx={siteSettings.worksheetColGapPx}
+            printMarginMm={printMarginMm}
             barcodeWidthPx={siteSettings.barcodeWidthPx}
             qrCodeSizePx={siteSettings.qrCodeSizePx}
+            barcodeQrGapPx={siteSettings.barcodeQrGapPx}
             practiceMode={practiceMode}
             userAnswers={userAnswers}
             cellAnswers={cellAnswers}
@@ -530,9 +579,7 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             onCellAnswerChange={handleCellChange}
           />
 
-          {prefs.answerView === 'compact' && (
-            <CompactGenericAnswers problems={problems} featureCode={featureCode} />
-          )}
+          {prefs.answerView === 'compact' && <CompactGenericAnswers pages={worksheetPages} />}
 
           {(prefs.answerView === 'sheet' || prefs.printWithAnswer) && (
             <div className={prefs.printWithAnswer ? '' : 'no-print'}>
@@ -541,14 +588,17 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
                 title={prefs.title}
                 subtitle={subtitle}
                 problems={problems}
+                pages={worksheetPages}
                 featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
                 showHeaderFields={prefs.showHeaderFields}
                 fontSizePx={activeFontSizePx}
                 colGapPx={siteSettings.worksheetColGapPx}
+                printMarginMm={printMarginMm}
                 barcodeWidthPx={siteSettings.barcodeWidthPx}
                 qrCodeSizePx={siteSettings.qrCodeSizePx}
+                barcodeQrGapPx={siteSettings.barcodeQrGapPx}
                 pageBreakBefore
               />
             </div>

@@ -61,14 +61,14 @@ const HundredGridTable: React.FC<
   const showInput = practiceMode && !showAnswer;
 
   return (
-    <table className="mx-auto border-collapse font-mono font-bold text-slate-900">
+    <table className="mx-auto border-collapse font-mono font-bold text-black">
       <thead>
         <tr>
-          <th style={cellStyle} className="border-2 border-slate-800 bg-teal-50 text-teal-900">
+          <th style={cellStyle} className="border-2 border-black bg-white text-black">
             {operator}
           </th>
           {colHeaders.map((c, idx) => (
-            <th key={`hc-${idx}`} style={cellStyle} className="border-2 border-slate-800 bg-slate-100">
+            <th key={`hc-${idx}`} style={cellStyle} className="border-2 border-black bg-white text-black">
               {c}
             </th>
           ))}
@@ -77,7 +77,7 @@ const HundredGridTable: React.FC<
       <tbody>
         {rowHeaders.map((r, rIdx) => (
           <tr key={`hr-${rIdx}`}>
-            <th style={cellStyle} className="border-2 border-slate-800 bg-slate-100">
+            <th style={cellStyle} className="border-2 border-black bg-white text-black">
               {r}
             </th>
             {grid[rIdx].map((val, cIdx) => {
@@ -90,7 +90,7 @@ const HundredGridTable: React.FC<
                   key={`cell-${rIdx}-${cIdx}`}
                   style={cellStyle}
                   className={`border border-slate-400 p-0 text-center ${
-                    showAnswer ? 'text-rose-600' : ''
+                    showAnswer ? 'text-black' : ''
                   }`}
                 >
                   {showAnswer ? (
@@ -164,8 +164,8 @@ const CherryDecompView: React.FC<
   const renderBranch = () => (
     <div className="mt-1 flex flex-col items-center">
       <svg viewBox="0 0 70 18" className="h-4 w-16" aria-hidden="true">
-        <line x1="33" y1="0" x2="14" y2="18" stroke="#0f766e" strokeWidth="2" />
-        <line x1="37" y1="0" x2="56" y2="18" stroke="#0f766e" strokeWidth="2" />
+        <line x1="33" y1="0" x2="14" y2="18" stroke="#000000" strokeWidth="2" />
+        <line x1="37" y1="0" x2="56" y2="18" stroke="#000000" strokeWidth="2" />
       </svg>
       <div className="flex items-center gap-2">
         {[
@@ -175,10 +175,10 @@ const CherryDecompView: React.FC<
           <div
             key={item.key}
             style={{ width: `${circleSize}px`, height: `${circleSize}px`, fontSize: `${circleFont}px` }}
-            className="flex items-center justify-center overflow-hidden rounded-full border-2 border-teal-700 bg-white font-mono font-bold"
+            className="flex items-center justify-center overflow-hidden rounded-full border-2 border-black bg-white font-mono font-bold text-black"
           >
             {showAnswer ? (
-              <span className="text-rose-600">{item.expected}</span>
+              <span className="text-black">{item.expected}</span>
             ) : showInput ? (
               <input
                 type="text"
@@ -200,7 +200,7 @@ const CherryDecompView: React.FC<
   );
 
   return (
-    <div className="mx-auto inline-flex flex-col items-center py-1 font-mono font-bold text-slate-900">
+    <div className="mx-auto inline-flex flex-col items-center py-1 font-mono font-bold text-black">
       <div className="flex items-start gap-1.5" style={{ fontSize: `${fontSizePx}px` }}>
         <div className="flex flex-col items-center">
           <span>{a}</span>
@@ -213,7 +213,7 @@ const CherryDecompView: React.FC<
         </div>
         <span>=</span>
         {showAnswer ? (
-          <span className="min-w-9 border-b-2 border-slate-500 text-center text-rose-600">
+          <span className="min-w-9 border-b-2 border-black text-center text-black">
             {answer}
           </span>
         ) : showInput ? (
@@ -233,7 +233,7 @@ const CherryDecompView: React.FC<
             className={`no-print rounded border-2 border-teal-500 text-center font-mono font-bold focus:outline-none ${getCellInputClass(gradeMode, vAns, okAns)}`}
           />
         ) : (
-          <span className="inline-block h-6 w-10 border-b-2 border-slate-500" />
+          <span className="inline-block h-6 w-10 border-b-2 border-black" />
         )}
       </div>
       {showInput && gradeMode === 'full' && (!okP1 || !okP2 || !okAns) && (
@@ -274,17 +274,15 @@ const NumberBondsView: React.FC<
   const ok = gradeMode !== 'none' && isNumericAnswerCorrect(userVal, expected);
   const circleSize = Math.max(36, Math.round(fontSizePx * 2.15));
 
-  const renderCircle = (val: number, isMissing: boolean, isTop: boolean) => (
+  const renderCircle = (val: number, isMissing: boolean) => (
     <div
       style={{ width: `${circleSize}px`, height: `${circleSize}px`, fontSize: `${fontSizePx}px` }}
-      className={`flex items-center justify-center overflow-hidden rounded-full border-2 font-mono font-extrabold ${
-        isTop ? 'border-teal-700 bg-teal-50' : 'border-slate-700 bg-white'
-      }`}
+      className="flex items-center justify-center overflow-hidden rounded-full border-2 border-black bg-white font-mono font-extrabold text-black"
     >
       {!isMissing ? (
         <span>{val}</span>
       ) : showAnswer ? (
-        <span className="text-rose-600">{val}</span>
+        <span className="text-black">{val}</span>
       ) : showInput ? (
         <input
           type="text"
@@ -304,14 +302,14 @@ const NumberBondsView: React.FC<
 
   return (
     <div className="mx-auto flex flex-col items-center py-1">
-      {renderCircle(whole, missing === 'whole', true)}
+      {renderCircle(whole, missing === 'whole')}
       <svg viewBox="0 0 90 20" className="h-5 w-24" aria-hidden="true">
-        <line x1="43" y1="0" x2="18" y2="20" stroke="#334155" strokeWidth="2" />
-        <line x1="47" y1="0" x2="72" y2="20" stroke="#334155" strokeWidth="2" />
+        <line x1="43" y1="0" x2="18" y2="20" stroke="#000000" strokeWidth="2" />
+        <line x1="47" y1="0" x2="72" y2="20" stroke="#000000" strokeWidth="2" />
       </svg>
       <div className="flex items-center gap-6">
-        {renderCircle(left, missing === 'left', false)}
-        {renderCircle(right, missing === 'right', false)}
+        {renderCircle(left, missing === 'left')}
+        {renderCircle(right, missing === 'right')}
       </div>
       {showInput && gradeMode === 'full' && !ok && (
         <div className="no-print mt-1 text-xs font-bold text-rose-600">正解：{expected}</div>
@@ -336,13 +334,13 @@ const BarModelSvg: React.FC<{
 
   return (
     <svg viewBox="0 0 240 82" className="mx-auto h-20 w-60" aria-label="條狀圖解">
-      <text x="120" y="14" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">
+      <text x="120" y="14" textAnchor="middle" fontSize="11" fontWeight="700" fill="#000000">
         總數：{ask === 'total' ? (showAnswer ? totalVal : '?') : totalVal}
       </text>
-      <path d="M15 24 L15 19 L225 19 L225 24" fill="none" stroke="#475569" strokeWidth="1.4" />
-      <rect x="15" y="28" width={wA} height="30" fill="#ccfbf1" stroke="#0f172a" strokeWidth="1.6" />
-      <rect x={15 + wA} y="28" width={wB} height="30" fill="#fef3c7" stroke="#0f172a" strokeWidth="1.6" />
-      <text x={15 + wA / 2} y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">
+      <path d="M15 24 L15 19 L225 19 L225 24" fill="none" stroke="#000000" strokeWidth="1.4" />
+      <rect x="15" y="28" width={wA} height="30" fill="#ffffff" stroke="#000000" strokeWidth="1.6" />
+      <rect x={15 + wA} y="28" width={wB} height="30" fill="#ffffff" stroke="#000000" strokeWidth="1.6" />
+      <text x={15 + wA / 2} y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="#000000">
         {partALabel} {partAVal}
       </text>
       <text
@@ -351,12 +349,12 @@ const BarModelSvg: React.FC<{
         textAnchor="middle"
         fontSize="11"
         fontWeight="700"
-        fill={ask === 'partB' && showAnswer ? '#e11d48' : '#0f172a'}
+        fill="#000000"
       >
         {partBLabel} {ask === 'partB' ? (showAnswer ? partBVal : '?') : partBVal}
       </text>
       {ask === 'diff' && (
-        <text x="120" y="75" textAnchor="middle" fontSize="11" fontWeight="700" fill="#e11d48">
+        <text x="120" y="75" textAnchor="middle" fontSize="11" fontWeight="700" fill="#000000">
           相差：{showAnswer ? Math.abs(partBVal - partAVal) : '____'}
         </text>
       )}
@@ -401,9 +399,9 @@ const AreaModelBox: React.FC<
       <table className="border-collapse">
         <thead>
           <tr>
-            <th className="pr-2 text-xs text-slate-400">×</th>
+            <th className="pr-2 text-xs text-black">×</th>
             {aParts.map((ap, i) => (
-              <th key={`ap-${i}`} className="px-2 pb-1 text-center text-teal-800">
+              <th key={`ap-${i}`} className="px-2 pb-1 text-center text-black">
                 {ap}
               </th>
             ))}
@@ -412,7 +410,7 @@ const AreaModelBox: React.FC<
         <tbody>
           {bParts.map((bp, r) => (
             <tr key={`bp-${r}`}>
-              <th className="pr-2 text-right text-teal-800">{bp}</th>
+              <th className="pr-2 text-right text-black">{bp}</th>
               {cells[r].map((val, c) => {
                 const key = `${problemIndex}:am_${r}_${c}`;
                 const userVal = cellAnswers?.[key] ?? '';
@@ -421,7 +419,7 @@ const AreaModelBox: React.FC<
                   <td
                     key={`am-${r}-${c}`}
                     style={{ height: `${cellH}px`, width: `${cellW}px` }}
-                    className="border-2 border-slate-700 bg-white p-0 text-center text-rose-600"
+                    className="border-2 border-black bg-white p-0 text-center text-black"
                   >
                     {showAnswer ? (
                       val
@@ -447,10 +445,10 @@ const AreaModelBox: React.FC<
           ))}
         </tbody>
       </table>
-      <div className="flex items-center gap-1.5 text-slate-700" style={{ fontSize: `${Math.max(13, Math.round(fontSizePx * 0.85))}px` }}>
+      <div className="flex items-center gap-1.5 text-black" style={{ fontSize: `${Math.max(13, Math.round(fontSizePx * 0.85))}px` }}>
         <span>總和 =</span>
         {showAnswer ? (
-          <span className="font-extrabold text-rose-600">{answer}</span>
+          <span className="font-extrabold text-black">{answer}</span>
         ) : showInput ? (
           <>
             <input
@@ -472,7 +470,7 @@ const AreaModelBox: React.FC<
             )}
           </>
         ) : (
-          <span className="inline-block w-16 border-b border-slate-400" />
+          <span className="inline-block w-16 border-b border-black" />
         )}
       </div>
     </div>
@@ -494,7 +492,7 @@ const NumberLineSvg: React.FC<{
 
   return (
     <svg viewBox="0 0 240 76" className="mx-auto h-20 w-60" aria-label="數線跳躍圖">
-      <line x1="12" y1="54" x2="228" y2="54" stroke="#0f172a" strokeWidth="2" />
+      <line x1="12" y1="54" x2="228" y2="54" stroke="#000000" strokeWidth="2" />
       {hops.map((hop, idx) => {
         const leftX = x0 + idx * seg;
         const rightX = leftX + seg;
@@ -504,19 +502,19 @@ const NumberLineSvg: React.FC<{
             <path
               d={`M ${leftX} 54 Q ${midX} 16 ${rightX} 54`}
               fill="none"
-              stroke="#0f766e"
+              stroke="#000000"
               strokeWidth="1.8"
             />
-            <text x={midX} y="24" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f766e">
+            <text x={midX} y="24" textAnchor="middle" fontSize="10" fontWeight="700" fill="#000000">
               {operator}
               {hop}
             </text>
-            <circle cx={leftX} cy="54" r="2.8" fill="#0f172a" />
+            <circle cx={leftX} cy="54" r="2.8" fill="#000000" />
           </g>
         );
       })}
-      <circle cx={xEnd} cy="54" r="2.8" fill="#0f172a" />
-      <text x={isAdd ? x0 : xEnd} y="70" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0f172a">
+      <circle cx={xEnd} cy="54" r="2.8" fill="#000000" />
+      <text x={isAdd ? x0 : xEnd} y="70" textAnchor="middle" fontSize="11" fontWeight="800" fill="#000000">
         {start}
       </text>
       <text
@@ -525,7 +523,7 @@ const NumberLineSvg: React.FC<{
         textAnchor="middle"
         fontSize="11"
         fontWeight="800"
-        fill={showAnswer ? '#e11d48' : '#64748b'}
+        fill="#000000"
       >
         {showAnswer ? end : '?'}
       </text>
@@ -569,7 +567,7 @@ const KenKenGridView: React.FC<
 
   return (
     <div
-      className="mx-auto grid w-fit border border-slate-900 bg-white font-mono"
+      className="mx-auto grid w-fit border border-black bg-white font-mono text-black"
       style={{ gridTemplateColumns: `repeat(${size}, ${cellPx}px)` }}
     >
       {Array.from({ length: size }, (_, r) =>
@@ -589,21 +587,21 @@ const KenKenGridView: React.FC<
               key={`kk-${r}-${c}`}
               style={{ height: `${cellPx}px`, width: `${cellPx}px` }}
               className={`relative flex items-center justify-center border border-slate-300 ${
-                topThick ? 'border-t-2 border-t-slate-900' : ''
-              } ${leftThick ? 'border-l-2 border-l-slate-900' : ''} ${
-                bottomThick ? 'border-b-2 border-b-slate-900' : ''
-              } ${rightThick ? 'border-r-2 border-r-slate-900' : ''}`}
+                topThick ? 'border-t-2 border-t-black' : ''
+              } ${leftThick ? 'border-l-2 border-l-black' : ''} ${
+                bottomThick ? 'border-b-2 border-b-black' : ''
+              } ${rightThick ? 'border-r-2 border-r-black' : ''}`}
             >
               {label && (
                 <span
                   style={{ fontSize: `${labelPx}px` }}
-                  className="pointer-events-none absolute top-0.5 left-1 font-bold leading-none text-teal-800"
+                  className="pointer-events-none absolute top-0.5 left-1 font-bold leading-none text-black"
                 >
                   {label}
                 </span>
               )}
               {showAnswer ? (
-                <span style={{ fontSize: `${fontSizePx}px` }} className="pt-2 font-extrabold text-rose-600">
+                <span style={{ fontSize: `${fontSizePx}px` }} className="pt-2 font-extrabold text-black">
                   {solution[r][c]}
                 </span>
               ) : showInput ? (
@@ -672,14 +670,12 @@ const NumberPyramidView: React.FC<
                   width: `${brickW}px`,
                   fontSize: `${fontSizePx}px`,
                 }}
-                className={`relative -mt-[1.5px] -ml-[1.5px] flex items-center justify-center border-[1.5px] border-slate-800 font-bold ${
-                  isMasked ? 'bg-white' : 'bg-slate-100 text-slate-900'
-                }`}
+                className="relative -mt-[1.5px] -ml-[1.5px] flex items-center justify-center border-[1.5px] border-black bg-white font-bold text-black"
               >
                 {!isMasked ? (
                   <span>{val}</span>
                 ) : showAnswer ? (
-                  <span className="text-rose-600">{val}</span>
+                  <span className="text-black">{val}</span>
                 ) : showInput ? (
                   <>
                     <input

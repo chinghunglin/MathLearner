@@ -1,5 +1,11 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { buildAnswerUrl, decodeVerticalCode, encodeVerticalConfig, extractFeatureCode } from '../codec';
+import {
+  buildAnswerUrl,
+  decodeVerticalCode,
+  derivePageSeed,
+  encodeVerticalConfig,
+  extractFeatureCode,
+} from '../codec';
 import { DEFAULT_VERTICAL_CONFIG, VerticalAddSubConfig } from '../types';
 
 describe('worksheet codec', () => {
@@ -53,5 +59,26 @@ describe('worksheet codec', () => {
     expect(decodeVerticalCode('INVALID-CODE')).toBeNull();
     expect(decodeVerticalCode('V1-VA-X22AV-20-8F3A9C12')).toBeNull();
     expect(decodeVerticalCode('V1-VA-M92AV-20-8F3A9C12')).toBeNull();
+  });
+
+  it('supports up to 7-digit vertical add-sub configs and unique page seeds', () => {
+    const config: VerticalAddSubConfig = {
+      ...DEFAULT_VERTICAL_CONFIG,
+      digitsA: 7,
+      digitsB: 6,
+      count: 12,
+      seed: 0x13579bdf,
+    };
+    const code = encodeVerticalConfig(config);
+    expect(code).toBe('V1-VA-M76AV-12-13579BDF');
+    const decoded = decodeVerticalCode(code);
+    expect(decoded?.config.digitsA).toBe(7);
+    expect(decoded?.config.digitsB).toBe(6);
+
+    const p0 = derivePageSeed(config.seed, 0);
+    const p1 = derivePageSeed(config.seed, 1);
+    const p2 = derivePageSeed(config.seed, 2);
+    expect(p0).toBe(config.seed);
+    expect(new Set([p0, p1, p2]).size).toBe(3);
   });
 });

@@ -1,23 +1,29 @@
 ﻿import React, { useEffect, useState } from 'react';
 import {
   getDefaultSiteSettings,
+  isValidBarcodeQrGapPx,
   isValidBarcodeWidthPx,
   isValidColGapPx,
+  isValidPrintMarginMm,
   isValidQrCodeSizePx,
+  MAX_BARCODE_QR_GAP_PX,
   MAX_BARCODE_WIDTH_PX,
   MAX_COL_GAP_PX,
+  MAX_PRINT_MARGIN_MM,
   MAX_QR_CODE_SIZE_PX,
   MAX_WORKSHEET_FONT_PX,
+  MIN_BARCODE_QR_GAP_PX,
   MIN_BARCODE_WIDTH_PX,
   MIN_COL_GAP_PX,
+  MIN_PRINT_MARGIN_MM,
   MIN_QR_CODE_SIZE_PX,
   MIN_WORKSHEET_FONT_PX,
   SiteSettings,
   validateWorksheetFontScale,
 } from '../core/settings';
 import { VerticalProblem, WorksheetFontScaleMap, WorksheetFontSize } from '../core/types';
-import { BarcodeStrip } from '../components/BarcodeStrip';
 import { VerticalProblemCard } from '../components/VerticalProblemCard';
+import { WorksheetHeader } from '../components/WorksheetHeader';
 
 interface SettingsPageProps {
   settings: SiteSettings;
@@ -108,6 +114,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
     }
   };
 
+  const handlePrintMarginMmChange = (rawValue: string) => {
+    const parsed = Number.parseInt(rawValue, 10);
+    if (isValidPrintMarginMm(parsed)) {
+      onUpdate({ ...settings, printMarginMm: parsed });
+    }
+  };
+
+  const handlePrintMarginCmChange = (rawValue: string) => {
+    const parsedCm = Number.parseFloat(rawValue);
+    if (!Number.isFinite(parsedCm)) {
+      return;
+    }
+    const mm = Math.round(parsedCm * 10);
+    if (isValidPrintMarginMm(mm)) {
+      onUpdate({ ...settings, printMarginMm: mm });
+    }
+  };
+
   const handleBarcodeWidthChange = (rawValue: string) => {
     const parsed = Number.parseInt(rawValue, 10);
     if (isValidBarcodeWidthPx(parsed)) {
@@ -119,6 +143,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
     const parsed = Number.parseInt(rawValue, 10);
     if (isValidQrCodeSizePx(parsed)) {
       onUpdate({ ...settings, qrCodeSizePx: parsed });
+    }
+  };
+
+  const handleBarcodeQrGapChange = (rawValue: string) => {
+    const parsed = Number.parseInt(rawValue, 10);
+    if (isValidBarcodeQrGapPx(parsed)) {
+      onUpdate({ ...settings, barcodeQrGapPx: parsed });
     }
   };
 
@@ -335,6 +366,38 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
               className="mt-3 w-full cursor-pointer accent-teal-700"
             />
           </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">A4 列印邊界保留（cm）</h3>
+                <p className="text-xs text-slate-500">
+                  設定 A4 上下左右列印邊界（{(MIN_PRINT_MARGIN_MM / 10).toFixed(1)}～{(MAX_PRINT_MARGIN_MM / 10).toFixed(1)} cm，預設 1.0 cm），系統會自動重算每頁欄數與列數避免超出紙張。
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={MIN_PRINT_MARGIN_MM / 10}
+                  max={MAX_PRINT_MARGIN_MM / 10}
+                  step={0.1}
+                  value={(settings.printMarginMm / 10).toFixed(1)}
+                  onChange={(e) => handlePrintMarginCmChange(e.target.value)}
+                  className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+                />
+                <span className="text-xs font-bold text-slate-500">cm</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={MIN_PRINT_MARGIN_MM}
+              max={MAX_PRINT_MARGIN_MM}
+              step={1}
+              value={settings.printMarginMm}
+              onChange={(e) => handlePrintMarginMmChange(e.target.value)}
+              className="mt-3 w-full cursor-pointer accent-teal-700"
+            />
+          </div>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -425,6 +488,40 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
                 className="mt-3 w-full cursor-pointer accent-teal-700"
               />
             </div>
+
+            <div className="border-t border-slate-100 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    一維條碼與 QR Code 間距
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    調整一維條碼與右側 QR Code 之間的水平距離（{MIN_BARCODE_QR_GAP_PX}～{MAX_BARCODE_QR_GAP_PX}px，預設 30px）。
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={MIN_BARCODE_QR_GAP_PX}
+                    max={MAX_BARCODE_QR_GAP_PX}
+                    step={1}
+                    value={settings.barcodeQrGapPx}
+                    onChange={(e) => handleBarcodeQrGapChange(e.target.value)}
+                    className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+                  />
+                  <span className="text-xs font-bold text-slate-500">px</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={MIN_BARCODE_QR_GAP_PX}
+                max={MAX_BARCODE_QR_GAP_PX}
+                step={1}
+                value={settings.barcodeQrGapPx}
+                onChange={(e) => handleBarcodeQrGapChange(e.target.value)}
+                className="mt-3 w-full cursor-pointer accent-teal-700"
+              />
+            </div>
           </div>
 
           <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
@@ -432,19 +529,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
               考卷頁首條碼與 QR Code 即時預覽
             </div>
             <div className="overflow-x-auto rounded-lg bg-white p-4">
-              <div className="flex min-w-[640px] items-center justify-between gap-3 border-b-2 border-slate-800 pb-2">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="text-base font-extrabold text-slate-900">國小數學練習卷（預覽）</div>
-                  <div className="text-[11px] font-medium text-slate-500">
-                    直式加減混合・3位數・共 20 題
-                  </div>
-                </div>
-                <BarcodeStrip
-                  featureCode="V1-VA-M-33-C-V-20-ABCD"
-                  answerUrl={`${settings.qrBaseUrl}#/ans?c=V1-VA-M-33-C-V-20-ABCD`}
-                  compact
+              <div className="min-w-[660px]">
+                <WorksheetHeader
+                  title="國小數學直式加減練習卷"
+                  subtitle="直式加減混合・3位數・本頁 20 題"
+                  showAnswer={false}
+                  showHeaderFields
+                  featureCode="V1-VA-M33CV-20-1A2B3C4D"
+                  answerUrl={`${settings.qrBaseUrl}#/ans?c=V1-VA-M33CV-20-1A2B3C4D`}
                   barcodeWidthPx={settings.barcodeWidthPx}
                   qrCodeSizePx={settings.qrCodeSizePx}
+                  barcodeQrGapPx={settings.barcodeQrGapPx}
                 />
               </div>
             </div>

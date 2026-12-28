@@ -1,5 +1,9 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { computeBalancedPageGaps } from '../layoutMetrics';
+import {
+  computeA4PrintableMetrics,
+  computeBalancedPageGaps,
+  splitCountIntoPages,
+} from '../layoutMetrics';
 
 describe('balanced page gap calculator', () => {
   it('distributes remaining horizontal and vertical space evenly across rows and columns', () => {
@@ -37,5 +41,15 @@ describe('balanced page gap calculator', () => {
     expect(gaps.actualCols).toBe(2);
     expect(gaps.actualRows).toBe(2);
     expect(gaps.rowGapPx).toBe(80);
+  });
+
+  it('computes A4 printable dimensions from margin and splits total count into pages', () => {
+    const margin10 = computeA4PrintableMetrics(10);
+    const margin20 = computeA4PrintableMetrics(20);
+    expect(margin10.widthPx).toBeGreaterThan(margin20.widthPx);
+    expect(margin10.bodyHeightPx).toBeGreaterThan(margin20.bodyHeightPx);
+
+    expect(splitCountIntoPages(50, 20)).toEqual([20, 20, 10]);
+    expect(splitCountIntoPages(20, 20)).toEqual([20]);
   });
 });

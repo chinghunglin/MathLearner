@@ -4,7 +4,7 @@ export const TOOL_CODE_VERTICAL_ADD_SUB = 'VA' as const;
 export type OperationMode = 'add' | 'sub' | 'mix';
 export type CarryBorrowMode = 'any' | 'none' | 'required' | 'chain';
 export type DisplayMode = 'vertical' | 'horizontal';
-export type DigitCount = 1 | 2 | 3 | 4;
+export type DigitCount = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type WorksheetFontSize = 'sm' | 'md' | 'lg' | 'xl';
 export type WorksheetFontScaleMap = Record<WorksheetFontSize, number>;
 

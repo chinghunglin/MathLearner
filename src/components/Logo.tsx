@@ -2,9 +2,18 @@
 
 interface LogoProps {
   compact?: boolean;
+  monochrome?: boolean;
 }
 
-export const Logo: React.FC<LogoProps> = ({ compact = false }) => {
+export const Logo: React.FC<LogoProps> = ({ compact = false, monochrome = false }) => {
+  const frameFill = monochrome ? '#000000' : '#0f766e';
+  const tile1Fill = monochrome ? '#ffffff' : '#ccfbf1';
+  const tile2Fill = monochrome ? '#ffffff' : '#99f6e4';
+  const tile3Fill = monochrome ? '#ffffff' : '#5eead4';
+  const tile4Fill = monochrome ? '#ffffff' : '#f59e0b';
+  const symbolStroke = monochrome ? '#000000' : '#0f766e';
+  const equalStroke = monochrome ? '#000000' : '#ffffff';
+
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -13,15 +22,15 @@ export const Logo: React.FC<LogoProps> = ({ compact = false }) => {
         className="h-9 w-9 shrink-0"
         aria-hidden="true"
       >
-        <rect width="64" height="64" rx="16" fill="#0f766e" />
-        <rect x="10" y="10" width="20" height="20" rx="5" fill="#ccfbf1" />
-        <path d="M20 15v10M15 20h10" stroke="#0f766e" strokeWidth="3.2" strokeLinecap="round" />
-        <rect x="34" y="10" width="20" height="20" rx="5" fill="#99f6e4" />
-        <path d="M39 20h10" stroke="#0f766e" strokeWidth="3.2" strokeLinecap="round" />
-        <rect x="10" y="34" width="20" height="20" rx="5" fill="#5eead4" />
-        <path d="M16 40l8 8M24 40l-8 8" stroke="#0f766e" strokeWidth="3.2" strokeLinecap="round" />
-        <rect x="34" y="34" width="20" height="20" rx="5" fill="#f59e0b" />
-        <path d="M39 41h10M39 47h10" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
+        <rect width="64" height="64" rx="16" fill={frameFill} />
+        <rect x="10" y="10" width="20" height="20" rx="5" fill={tile1Fill} />
+        <path d="M20 15v10M15 20h10" stroke={symbolStroke} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="34" y="10" width="20" height="20" rx="5" fill={tile2Fill} />
+        <path d="M39 20h10" stroke={symbolStroke} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="10" y="34" width="20" height="20" rx="5" fill={tile3Fill} />
+        <path d="M16 40l8 8M24 40l-8 8" stroke={symbolStroke} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="34" y="34" width="20" height="20" rx="5" fill={tile4Fill} />
+        <path d="M39 41h10M39 47h10" stroke={equalStroke} strokeWidth="3.2" strokeLinecap="round" />
       </svg>
       {!compact && (
         <div className="leading-tight">

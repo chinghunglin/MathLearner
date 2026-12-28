@@ -1,10 +1,43 @@
-﻿import { DisplayMode, VerticalProblem } from './types';
+﻿import { DEFAULT_PRINT_MARGIN_MM, MAX_PRINT_MARGIN_MM, MIN_PRINT_MARGIN_MM } from './settings';
+import { DisplayMode, VerticalProblem } from './types';
 
-export const A4_PRINTABLE_WIDTH_PX = 720;
-const A4_PRINTABLE_HEIGHT_PX = 1060;
-const FIRST_PAGE_HEADER_PX = 82;
-const CONTINUATION_HEADER_PX = 34;
+const A4_WIDTH_MM = 210;
+const A4_HEIGHT_MM = 297;
+const PX_PER_MM = 96 / 25.4;
+const PAGE_HEADER_PX = 96;
 const ROW_GAP_PX = 6;
+
+export const A4_PRINTABLE_WIDTH_PX = 718;
+
+export interface A4PrintableMetrics {
+  marginMm: number;
+  widthPx: number;
+  heightPx: number;
+  bodyHeightPx: number;
+}
+
+export function computeA4PrintableMetrics(
+  marginMm = DEFAULT_PRINT_MARGIN_MM,
+): A4PrintableMetrics {
+  const safeMargin = Math.max(MIN_PRINT_MARGIN_MM, Math.min(MAX_PRINT_MARGIN_MM, Math.round(marginMm)));
+  const widthPx = Math.floor((A4_WIDTH_MM - 2 * safeMargin) * PX_PER_MM);
+  const heightPx = Math.floor((A4_HEIGHT_MM - 2 * safeMargin) * PX_PER_MM);
+  const bodyHeightPx = Math.max(300, heightPx - PAGE_HEADER_PX);
+  return { marginMm: safeMargin, widthPx, heightPx, bodyHeightPx };
+}
+
+export function splitCountIntoPages(totalCount: number, perPage: number): number[] {
+  const safeTotal = Math.max(1, Math.floor(totalCount));
+  const safePerPage = Math.max(1, Math.floor(perPage));
+  const counts: number[] = [];
+  let remaining = safeTotal;
+  while (remaining > 0) {
+    const chunk = Math.min(safePerPage, remaining);
+    counts.push(chunk);
+    remaining -= chunk;
+  }
+  return counts;
+}
 
 export interface PageCapacityMetrics {
   cols: number;
@@ -64,37 +97,33 @@ export function computePageCapacity(
   fontSizePx: number,
   displayMode: DisplayMode,
   colGapPx = 6,
+  printMarginMm = DEFAULT_PRINT_MARGIN_MM,
 ): PageCapacityMetrics {
+  const area = computeA4PrintableMetrics(printMarginMm);
   const cellPx = computeDigitCellPx(fontSizePx);
   const indexFontPx = Math.max(10, Math.round(fontSizePx * 0.65));
   const indexColPx = Math.max(20, Math.round(indexFontPx * 2.1));
   const estimatedCardWidth = (maxDigits + 1) * cellPx + indexColPx + 4;
   const cols = Math.max(
     1,
-    Math.min(8, Math.floor((A4_PRINTABLE_WIDTH_PX + colGapPx) / (estimatedCardWidth + colGapPx))),
+    Math.min(8, Math.floor((area.widthPx + colGapPx) / (estimatedCardWidth + colGapPx))),
   );
 
   const extraHorizontalRowPx =
     displayMode === 'horizontal' ? Math.round(fontSizePx * 1.35) + 8 : 0;
   const cardHeightPx = cellPx * 4 + 4 + extraHorizontalRowPx;
 
-  const firstPageAvail = A4_PRINTABLE_HEIGHT_PX - FIRST_PAGE_HEADER_PX;
-  const contPageAvail = A4_PRINTABLE_HEIGHT_PX - CONTINUATION_HEADER_PX;
-  const rowsFirstPage = Math.max(
+  const rowsPerPage = Math.max(
     1,
-    Math.floor((firstPageAvail + ROW_GAP_PX) / (cardHeightPx + ROW_GAP_PX)),
-  );
-  const rowsContinuationPage = Math.max(
-    1,
-    Math.floor((contPageAvail + ROW_GAP_PX) / (cardHeightPx + ROW_GAP_PX)),
+    Math.floor((area.bodyHeightPx + ROW_GAP_PX) / (cardHeightPx + ROW_GAP_PX)),
   );
 
   return {
     cols,
-    rowsFirstPage,
-    rowsContinuationPage,
-    perFirstPage: cols * rowsFirstPage,
-    perContinuationPage: cols * rowsContinuationPage,
+    rowsFirstPage: rowsPerPage,
+    rowsContinuationPage: rowsPerPage,
+    perFirstPage: cols * rowsPerPage,
+    perContinuationPage: cols * rowsPerPage,
     cardWidthPx: estimatedCardWidth,
     cardHeightPx,
   };

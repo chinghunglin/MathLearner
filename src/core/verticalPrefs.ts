@@ -51,7 +51,7 @@ function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value
 }
 
 function isDigitCount(value: unknown): value is DigitCount {
-  return value === 1 || value === 2 || value === 3 || value === 4;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7;
 }
 
 export function sanitizeVerticalPrefs(raw: unknown): VerticalToolPrefs {

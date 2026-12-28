@@ -1,14 +1,22 @@
 ﻿import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_BARCODE_QR_GAP_PX,
   DEFAULT_BARCODE_WIDTH_PX,
+  DEFAULT_PRINT_MARGIN_MM,
   DEFAULT_QR_CODE_SIZE_PX,
   getDefaultSiteSettings,
+  isValidBarcodeQrGapPx,
   isValidBarcodeWidthPx,
   isValidColGapPx,
+  isValidPrintMarginMm,
   isValidQrCodeSizePx,
+  MAX_BARCODE_QR_GAP_PX,
   MAX_BARCODE_WIDTH_PX,
+  MAX_PRINT_MARGIN_MM,
   MAX_QR_CODE_SIZE_PX,
+  MIN_BARCODE_QR_GAP_PX,
   MIN_BARCODE_WIDTH_PX,
+  MIN_PRINT_MARGIN_MM,
   MIN_QR_CODE_SIZE_PX,
   validateWorksheetFontScale,
 } from '../settings';
@@ -58,9 +66,31 @@ describe('worksheet font scale validation', () => {
     expect(isValidQrCodeSizePx(76.5)).toBe(false);
   });
 
-  it('includes enlarged barcode and QR defaults in site settings', () => {
+  it('includes enlarged barcode, QR, 30px barcode-QR gap, and 1cm print margin defaults', () => {
     const defaults = getDefaultSiteSettings();
     expect(defaults.barcodeWidthPx).toBe(DEFAULT_BARCODE_WIDTH_PX);
     expect(defaults.qrCodeSizePx).toBe(DEFAULT_QR_CODE_SIZE_PX);
+    expect(defaults.barcodeQrGapPx).toBe(DEFAULT_BARCODE_QR_GAP_PX);
+    expect(DEFAULT_BARCODE_QR_GAP_PX).toBe(30);
+    expect(defaults.printMarginMm).toBe(DEFAULT_PRINT_MARGIN_MM);
+    expect(DEFAULT_PRINT_MARGIN_MM).toBe(10);
+  });
+
+  it('validates barcode-QR gap range in px', () => {
+    expect(isValidBarcodeQrGapPx(MIN_BARCODE_QR_GAP_PX)).toBe(true);
+    expect(isValidBarcodeQrGapPx(DEFAULT_BARCODE_QR_GAP_PX)).toBe(true);
+    expect(isValidBarcodeQrGapPx(MAX_BARCODE_QR_GAP_PX)).toBe(true);
+    expect(isValidBarcodeQrGapPx(MIN_BARCODE_QR_GAP_PX - 1)).toBe(false);
+    expect(isValidBarcodeQrGapPx(MAX_BARCODE_QR_GAP_PX + 1)).toBe(false);
+    expect(isValidBarcodeQrGapPx(30.5)).toBe(false);
+  });
+
+  it('validates print margin range in mm', () => {
+    expect(isValidPrintMarginMm(MIN_PRINT_MARGIN_MM)).toBe(true);
+    expect(isValidPrintMarginMm(DEFAULT_PRINT_MARGIN_MM)).toBe(true);
+    expect(isValidPrintMarginMm(MAX_PRINT_MARGIN_MM)).toBe(true);
+    expect(isValidPrintMarginMm(MIN_PRINT_MARGIN_MM - 1)).toBe(false);
+    expect(isValidPrintMarginMm(MAX_PRINT_MARGIN_MM + 1)).toBe(false);
+    expect(isValidPrintMarginMm(10.5)).toBe(false);
   });
 });

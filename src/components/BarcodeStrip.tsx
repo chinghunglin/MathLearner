@@ -18,6 +18,18 @@ interface BarcodeStripProps {
   qrCodeSizePx?: number;
 }
 
+interface LinearBarcodeProps {
+  featureCode: string;
+  compact?: boolean;
+  barcodeWidthPx?: number;
+}
+
+interface AnswerQrCodeProps {
+  featureCode: string;
+  answerUrl: string;
+  qrCodeSizePx?: number;
+}
+
 const BASE_BARCODE_WIDTH_PX = 200;
 const DEFAULT_STRIP_GAP_PX = 56;
 const MIN_STRIP_GAP_PX = 24;
@@ -27,8 +39,10 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function computeSafeStripGapPx(barcodeWidthPx: number, qrCodeSizePx: number): number {
-  const remainingGap = MAX_COMBINED_BUDGET_PX - barcodeWidthPx - qrCodeSizePx;
+export function computeSafeStripGapPx(barcodeWidthPx: number, qrCodeSizePx: number): number {
+  const safeBarcode = clampInt(barcodeWidthPx, MIN_BARCODE_WIDTH_PX, MAX_BARCODE_WIDTH_PX);
+  const safeQr = clampInt(qrCodeSizePx, MIN_QR_CODE_SIZE_PX, MAX_QR_CODE_SIZE_PX);
+  const remainingGap = MAX_COMBINED_BUDGET_PX - safeBarcode - safeQr;
   return clampInt(remainingGap, MIN_STRIP_GAP_PX, DEFAULT_STRIP_GAP_PX);
 }
 
@@ -36,24 +50,19 @@ function resolveBarcodeRenderMetrics(barcodeWidthPx: number, compact: boolean) {
   const scale = barcodeWidthPx / BASE_BARCODE_WIDTH_PX;
   return {
     width: Number(((compact ? 1.1 : 1.3) * scale).toFixed(2)),
-    height: Math.max(22, Math.round((compact ? 28 : 36) * scale)),
+    height: Math.max(22, Math.round((compact ? 26 : 34) * scale)),
     fontSize: Math.max(9, Math.round((compact ? 10 : 11) * scale)),
-    margin: Math.max(2, Math.round((compact ? 3 : 5) * scale)),
+    margin: Math.max(1, Math.round((compact ? 2 : 4) * scale)),
   };
 }
 
-export const BarcodeStrip: React.FC<BarcodeStripProps> = ({
+export const LinearBarcode: React.FC<LinearBarcodeProps> = ({
   featureCode,
-  answerUrl,
   compact = false,
   barcodeWidthPx = DEFAULT_BARCODE_WIDTH_PX,
-  qrCodeSizePx = DEFAULT_QR_CODE_SIZE_PX,
 }) => {
   const barcodeRef = useRef<SVGSVGElement | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const safeBarcodeWidth = clampInt(barcodeWidthPx, MIN_BARCODE_WIDTH_PX, MAX_BARCODE_WIDTH_PX);
-  const safeQrSize = clampInt(qrCodeSizePx, MIN_QR_CODE_SIZE_PX, MAX_QR_CODE_SIZE_PX);
-  const stripGapPx = computeSafeStripGapPx(safeBarcodeWidth, safeQrSize);
 
   useEffect(() => {
     if (!barcodeRef.current) {
@@ -70,12 +79,29 @@ export const BarcodeStrip: React.FC<BarcodeStripProps> = ({
         fontOptions: 'bold',
         margin: metrics.margin,
         background: '#ffffff',
-        lineColor: '#0f172a',
+        lineColor: '#000000',
       });
     } catch {
       /* Ignore transient render failures */
     }
   }, [featureCode, compact, safeBarcodeWidth]);
+
+  return (
+    <svg
+      ref={barcodeRef}
+      style={{ width: `${safeBarcodeWidth}px`, maxWidth: '100%', height: 'auto' }}
+      aria-label={`條碼 ${featureCode}`}
+    />
+  );
+};
+
+export const AnswerQrCode: React.FC<AnswerQrCodeProps> = ({
+  featureCode,
+  answerUrl,
+  qrCodeSizePx = DEFAULT_QR_CODE_SIZE_PX,
+}) => {
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const safeQrSize = clampInt(qrCodeSizePx, MIN_QR_CODE_SIZE_PX, MAX_QR_CODE_SIZE_PX);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,7 +109,7 @@ export const BarcodeStrip: React.FC<BarcodeStripProps> = ({
       errorCorrectionLevel: 'M',
       margin: 1,
       width: Math.max(128, safeQrSize * 2),
-      color: { dark: '#0f172a', light: '#ffffff' },
+      color: { dark: '#000000', light: '#ffffff' },
     })
       .then((url) => {
         if (!cancelled) {
@@ -101,32 +127,51 @@ export const BarcodeStrip: React.FC<BarcodeStripProps> = ({
     };
   }, [answerUrl, safeQrSize]);
 
+  if (!qrDataUrl) {
+    return (
+      <div
+        style={{ width: `${safeQrSize}px`, height: `${safeQrSize}px` }}
+        className="rounded border border-slate-200 bg-slate-50"
+      />
+    );
+  }
+
+  return (
+    <img
+      src={qrDataUrl}
+      alt={`掃描對答案 ${featureCode}`}
+      style={{ width: `${safeQrSize}px`, height: `${safeQrSize}px` }}
+    />
+  );
+};
+
+export const BarcodeStrip: React.FC<BarcodeStripProps> = ({
+  featureCode,
+  answerUrl,
+  compact = false,
+  barcodeWidthPx = DEFAULT_BARCODE_WIDTH_PX,
+  qrCodeSizePx = DEFAULT_QR_CODE_SIZE_PX,
+}) => {
+  const stripGapPx = computeSafeStripGapPx(barcodeWidthPx, qrCodeSizePx);
+
   return (
     <div
       className="flex shrink-0 items-center justify-end"
       style={{ columnGap: `${stripGapPx}px` }}
     >
       <div className="flex flex-col items-center">
-        <svg
-          ref={barcodeRef}
-          style={{ width: `${safeBarcodeWidth}px`, maxWidth: '100%', height: 'auto' }}
-          aria-label={`條碼 ${featureCode}`}
+        <LinearBarcode
+          featureCode={featureCode}
+          compact={compact}
+          barcodeWidthPx={barcodeWidthPx}
         />
       </div>
       <div className="flex flex-col items-center">
-        {qrDataUrl ? (
-          <img
-            src={qrDataUrl}
-            alt={`掃描對答案 ${featureCode}`}
-            style={{ width: `${safeQrSize}px`, height: `${safeQrSize}px` }}
-          />
-        ) : (
-          <div
-            style={{ width: `${safeQrSize}px`, height: `${safeQrSize}px` }}
-            className="rounded border border-slate-200 bg-slate-50"
-          />
-        )}
-        <span className="text-[8px] font-medium leading-tight text-slate-500">掃碼看答案</span>
+        <AnswerQrCode
+          featureCode={featureCode}
+          answerUrl={answerUrl}
+          qrCodeSizePx={qrCodeSizePx}
+        />
       </div>
     </div>
   );

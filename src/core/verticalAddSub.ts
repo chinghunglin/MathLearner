@@ -1,7 +1,7 @@
 ﻿import { createMulberry32, randomInt, RngFn } from './prng';
 import { CarryBorrowMode, DigitCount, VerticalAddSubConfig, VerticalProblem } from './types';
 
-const MAX_ATTEMPTS_PER_PROBLEM = 250;
+const MAX_ATTEMPTS_PER_PROBLEM = 600;
 
 function getDigitRange(digits: DigitCount): [number, number] {
   if (digits === 1) {

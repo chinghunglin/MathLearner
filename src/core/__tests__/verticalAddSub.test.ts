@@ -82,4 +82,25 @@ describe('vertical add-sub generator', () => {
     const keys = new Set(problems.map((p) => `${p.operator}:${p.a}:${p.b}`));
     expect(keys.size).toBe(24);
   });
+
+  it('generates valid 7-digit add/sub problems', () => {
+    const config: VerticalAddSubConfig = {
+      ...DEFAULT_VERTICAL_CONFIG,
+      operation: 'mix',
+      digitsA: 7,
+      digitsB: 7,
+      carryBorrow: 'any',
+      count: 10,
+      seed: 0x77777777,
+    };
+    const problems = generateVerticalProblems(config);
+    expect(problems).toHaveLength(10);
+    for (const p of problems) {
+      expect(p.a).toBeGreaterThanOrEqual(1_000_000);
+      expect(p.a).toBeLessThanOrEqual(9_999_999);
+      expect(p.b).toBeGreaterThanOrEqual(1_000_000);
+      expect(p.b).toBeLessThanOrEqual(9_999_999);
+      expect(p.answer).toBe(p.operator === '+' ? p.a + p.b : p.a - p.b);
+    }
+  });
 });

@@ -26,6 +26,10 @@ describe('vertical tool prefs sanitization', () => {
     expect(prefs.fontSize).toBe('lg');
     expect(prefs.countMode).toBe('fill2');
     expect(prefs.printWithAnswer).toBe(true);
+
+    const sevenDigitPrefs = sanitizeVerticalPrefs({ digitsA: 7, digitsB: 5 });
+    expect(sevenDigitPrefs.digitsA).toBe(7);
+    expect(sevenDigitPrefs.digitsB).toBe(5);
   });
 
   it('falls back to defaults for malformed fields', () => {

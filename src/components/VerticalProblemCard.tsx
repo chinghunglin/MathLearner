@@ -107,22 +107,22 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
     <div className="flex flex-col py-0.5">
       {!isVertical && (
         <div className="mb-0.5 flex items-center justify-center gap-1.5">
-          <span style={{ fontSize: `${indexFontPx}px` }} className="font-bold text-slate-500">
+          <span style={{ fontSize: `${indexFontPx}px` }} className="font-bold text-black">
             {problem.index}.
           </span>
           <span
             style={{ fontSize: `${horizFontPx}px` }}
-            className="font-mono font-bold tracking-wide text-slate-800"
+            className="font-mono font-bold tracking-wide text-black"
           >
             {problem.a} {problem.operator} {problem.b} ={' '}
-            {showAnswer ? <span className="text-rose-600">{problem.answer}</span> : '______'}
+            {showAnswer ? <span className="text-black">{problem.answer}</span> : '______'}
           </span>
         </div>
       )}
 
       <div className="flex justify-center">
         <div
-          className="grid font-mono font-semibold text-slate-900"
+          className="grid font-mono font-semibold text-black"
           style={{ gridTemplateColumns: gridTemplate }}
         >
           {/* Top row: problem index on far left (left of bar), carry/borrow marks above digits */}
@@ -130,7 +130,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
             <div style={rowHeightStyle} className="flex items-center justify-end pr-1">
               <span
                 style={{ fontSize: `${indexFontPx}px` }}
-                className="font-bold leading-none text-slate-500"
+                className="font-bold leading-none text-black"
               >
                 {problem.index}.
               </span>
@@ -141,7 +141,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
             <div
               key={`c-${idx}`}
               style={{ ...rowHeightStyle, fontSize: `${carryFontPx}px` }}
-              className="flex items-end justify-center pb-0.5 font-bold text-amber-600"
+              className="flex items-end justify-center pb-0.5 font-bold text-black"
             >
               {showAnswer ? mark : ''}
             </div>
@@ -164,7 +164,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
           {isVertical && <div style={rowHeightStyle} />}
           <div
             style={cellStyle}
-            className="flex items-center justify-center border-b-2 border-slate-800 font-bold"
+            className="flex items-center justify-center border-b-2 border-black font-bold"
           >
             {isVertical || showAnswer ? problem.operator : ''}
           </div>
@@ -172,7 +172,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
             <div
               key={`b-${idx}`}
               style={cellStyle}
-              className={`${gridBorder} flex items-center justify-center border-b-2 border-b-slate-800`}
+              className={`${gridBorder} flex items-center justify-center border-b-2 border-b-black`}
             >
               {isVertical || showAnswer ? ch : ''}
             </div>
@@ -202,7 +202,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
               <div
                 style={cellStyle}
                 className={`flex items-center justify-center ${
-                  showAnswer && overflowAnsDigit ? 'font-bold text-rose-600' : ''
+                  showAnswer && overflowAnsDigit ? 'font-bold text-black' : ''
                 }`}
               >
                 {showAnswer ? overflowAnsDigit : ''}
@@ -212,7 +212,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
                   key={`ans-${idx}`}
                   style={cellStyle}
                   className={`${gridBorder} flex items-center justify-center ${
-                    showAnswer ? 'font-bold text-rose-600' : ''
+                    showAnswer ? 'font-bold text-black' : ''
                   }`}
                 >
                   {showAnswer ? ch : ''}
