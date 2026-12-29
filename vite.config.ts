@@ -77,7 +77,7 @@ export default defineConfig({
         'pwa-maskable-512x512.png',
       ],
       manifest: {
-        name: '學數研究 - 國小數學練習題產生器',
+        name: '學數研究 - 國小數學學習工具',
         short_name: '學數研究',
         description: '國小數學直式計算學習單產生器與離線掃碼對答案工具',
         theme_color: '#0f766e',

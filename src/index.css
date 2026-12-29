@@ -9,6 +9,7 @@
 .worksheet-paper {
   width: 210mm;
   min-height: 297mm;
+  box-sizing: border-box;
   background: #ffffff;
 }
 
@@ -57,10 +58,13 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm;
+    margin: 0;
   }
 
+  html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -75,12 +79,16 @@
   }
 
   .worksheet-paper {
-    width: 100% !important;
-    min-height: auto !important;
+    width: 210mm !important;
+    height: 296.5mm !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     margin: 0 !important;
-    padding: 0 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
   .print-page-break {

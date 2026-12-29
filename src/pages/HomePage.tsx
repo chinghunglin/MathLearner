@@ -51,11 +51,12 @@ export const HomePage: React.FC = () => {
             免登入・免安裝 App・支援離線掃碼對答案
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            學數研究｜國小數學練習題產生器
+            學數研究｜國小數學學習工具
           </h1>
           <p className="text-sm leading-relaxed text-teal-50 sm:text-base">
-            專為國小學生與家長設計的 A4 學習單與線上練習工具。每張考卷自動附帶專屬特徵碼、Code 128 條碼與 QR Code，
-            列印後隨時用手機掃描就能離線產生對應解答卷，輕鬆批改不費力。
+            專為國小學生與家長設計的 A4 學習單與線上練習工具。
+            <br />
+            每張考卷附帶專屬 QR Code，安裝後可隨時用手機掃描就能離線產生對應答案卷，輕鬆批改不費力。
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <a

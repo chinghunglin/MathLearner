@@ -35,7 +35,7 @@ export const Logo: React.FC<LogoProps> = ({ compact = false, monochrome = false 
       {!compact && (
         <div className="leading-tight">
           <div className="text-lg font-extrabold tracking-wide text-slate-900">學數研究</div>
-          <div className="text-[11px] font-medium text-teal-700">國小數學練習與批改工具</div>
+          <div className="text-[11px] font-medium text-teal-700">國小數學學習工具</div>
         </div>
       )}
     </div>

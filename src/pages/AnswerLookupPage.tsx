@@ -99,7 +99,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
+    <main className="mx-auto max-w-6xl px-4 py-6 print:m-0 print:max-w-none print:p-0">
       <section
         data-ui-font={uiFontSize}
         className="tool-settings-panel no-print mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -231,7 +231,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
           )}
 
           {decodedVertical && displayTab === 'sheet' && (
-            <div className="overflow-x-auto pb-8">
+            <div className="overflow-x-auto pb-8 print:overflow-visible print:pb-0">
               <WorksheetSheet
                 title="國小數學直式加減練習卷"
                 config={decodedVertical.config}
@@ -302,7 +302,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
           )}
 
           {decodedGeneric && displayTab === 'sheet' && (
-            <div className="overflow-x-auto pb-8">
+            <div className="overflow-x-auto pb-8 print:overflow-visible print:pb-0">
               <GenericWorksheetSheet
                 spec={decodedGeneric.spec}
                 title={decodedGeneric.spec.defaultSheetTitle}

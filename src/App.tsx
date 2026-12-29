@@ -47,17 +47,6 @@ export const App: React.FC = () => {
   const { path, code } = parseHashRoute(hash);
 
   useEffect(() => {
-    const styleId = 'math-learner-print-margin';
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = styleId;
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${siteSettings.printMarginMm}mm; } }`;
-  }, [siteSettings.printMarginMm]);
-
-  useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [path]);
 

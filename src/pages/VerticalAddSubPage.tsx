@@ -284,8 +284,8 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 print:m-0 print:max-w-none print:p-0">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start print:block">
         <aside
           data-ui-font={siteSettings.uiFontSize}
           className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
@@ -573,7 +573,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
         <div
           ref={practiceAreaRef}
           onKeyDown={(e) => handlePracticeEnterKey(e, practiceAreaRef.current, () => setGradeMode('full'))}
-          className="min-w-0 flex-1 overflow-x-auto pb-10"
+          className="min-w-0 flex-1 overflow-x-auto pb-10 print:overflow-visible print:pb-0"
         >
           <PracticeToolbar
             enabled={practiceMode}

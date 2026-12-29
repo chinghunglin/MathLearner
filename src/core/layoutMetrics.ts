@@ -4,7 +4,8 @@ import { DisplayMode, VerticalProblem } from './types';
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
 const PX_PER_MM = 96 / 25.4;
-const PAGE_HEADER_PX = 96;
+const PAGE_HEADER_PX = 128;
+const BOTTOM_SAFETY_PX = 12;
 const ROW_GAP_PX = 6;
 
 export const A4_PRINTABLE_WIDTH_PX = 718;
@@ -22,7 +23,7 @@ export function computeA4PrintableMetrics(
   const safeMargin = Math.max(MIN_PRINT_MARGIN_MM, Math.min(MAX_PRINT_MARGIN_MM, Math.round(marginMm)));
   const widthPx = Math.floor((A4_WIDTH_MM - 2 * safeMargin) * PX_PER_MM);
   const heightPx = Math.floor((A4_HEIGHT_MM - 2 * safeMargin) * PX_PER_MM);
-  const bodyHeightPx = Math.max(300, heightPx - PAGE_HEADER_PX);
+  const bodyHeightPx = Math.max(300, heightPx - PAGE_HEADER_PX - BOTTOM_SAFETY_PX);
   return { marginMm: safeMargin, widthPx, heightPx, bodyHeightPx };
 }
 
