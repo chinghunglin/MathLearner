@@ -13,6 +13,10 @@
   background: #ffffff;
 }
 
+.worksheet-body {
+  letter-spacing: var(--digit-letter-spacing, 0.12em);
+}
+
 .tool-settings-panel[data-ui-font='md'] {
   font-size: 15px;
 }

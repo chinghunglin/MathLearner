@@ -10,7 +10,7 @@ function sampleLength(rng: RngFn, level: string, index: number): GenericMathProb
     const cm = randomInt(rng, 5, 95);
     return {
       index,
-      prompt: `${m} 公尺 ${cm} 公分 = （      ）公分`,
+      prompt: `${m} 公尺 ${cm} 公分 = （    ）公分`,
       answerText: `${m * 100 + cm} 公分`,
       visual: { kind: 'text' },
     };
@@ -20,7 +20,7 @@ function sampleLength(rng: RngFn, level: string, index: number): GenericMathProb
     const mm = randomInt(rng, 1, 9);
     return {
       index,
-      prompt: `${cm} 公分 ${mm} 毫米 = （      ）毫米`,
+      prompt: `${cm} 公分 ${mm} 毫米 = （    ）毫米`,
       answerText: `${cm * 10 + mm} 毫米`,
       visual: { kind: 'text' },
     };
@@ -29,7 +29,7 @@ function sampleLength(rng: RngFn, level: string, index: number): GenericMathProb
   const m = randomInt(rng, 50, 950);
   return {
     index,
-    prompt: `${km} 公里 ${m} 公尺 = （      ）公尺`,
+    prompt: `${km} 公里 ${m} 公尺 = （    ）公尺`,
     answerText: `${km * 1000 + m} 公尺`,
     visual: { kind: 'text' },
   };
@@ -42,14 +42,14 @@ function sampleWeightCapacity(rng: RngFn, level: string, index: number): Generic
   if (isWeight) {
     return {
       index,
-      prompt: `${big} 公斤 ${small} 公克 = （      ）公克`,
+      prompt: `${big} 公斤 ${small} 公克 = （    ）公克`,
       answerText: `${big * 1000 + small} 公克`,
       visual: { kind: 'text' },
     };
   }
   return {
     index,
-    prompt: `${big} 公升 ${small} 毫升 = （      ）毫升`,
+    prompt: `${big} 公升 ${small} 毫升 = （    ）毫升`,
     answerText: `${big * 1000 + small} 毫升`,
     visual: { kind: 'text' },
   };
@@ -71,7 +71,7 @@ function sampleCoins(rng: RngFn, level: string, index: number): GenericMathProbl
 
   return {
     index,
-    prompt: `${parts.join('、')}，共（      ）元`,
+    prompt: `${parts.join('、')}，共（    ）元`,
     answerText: `${total} 元`,
     visual: { kind: 'text' },
   };

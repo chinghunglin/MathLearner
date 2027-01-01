@@ -26,6 +26,7 @@ import {
   resolveGenericLayout,
 } from '../components/GenericWorksheetSheet';
 import { PracticeToolbar } from '../components/PracticeToolbar';
+import { TutorialModePanel } from '../components/TutorialModePanel';
 
 interface GenericToolPageProps {
   spec: ToolSpec;
@@ -165,9 +166,10 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   }, [spec.code, prefs]);
 
   const activeFontSizePx = siteSettings.worksheetFontScale[prefs.fontSize];
+  const digitSpacingPct = siteSettings.digitSpacingPct;
   const printMarginMm = siteSettings.printMarginMm;
   const probeProblems = useMemo(
-    () => spec.generate(prefs.mode, prefs.level, 1, seed),
+    () => spec.generate(prefs.mode, prefs.level, 12, seed),
     [spec, prefs.mode, prefs.level, seed],
   );
   const recommendedPerPage = useMemo(
@@ -178,8 +180,16 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
         activeFontSizePx,
         siteSettings.worksheetColGapPx,
         printMarginMm,
+        digitSpacingPct,
       ).perPage,
-    [spec, probeProblems, activeFontSizePx, siteSettings.worksheetColGapPx, printMarginMm],
+    [
+      spec,
+      probeProblems,
+      activeFontSizePx,
+      siteSettings.worksheetColGapPx,
+      printMarginMm,
+      digitSpacingPct,
+    ],
   );
   const fillPages = getFillPageNumber(prefs.countMode);
   const effectiveCount =
@@ -304,6 +314,13 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
   const subtitle = `${modeLabel}・${levelLabel}・共 ${effectiveCount} 題`;
   const internationalGuide = getInternationalGuideById(spec.id);
 
+  useEffect(() => {
+    const mainTitle = spec.title.replace(/（[^）]*）$/u, '').trim() || spec.title;
+    document.title = modeLabel
+      ? `學數研究-${mainTitle}-${modeLabel}`
+      : `學數研究-${mainTitle}`;
+  }, [spec.title, modeLabel]);
+
   const updatePref = <K extends keyof SavedGenericPrefs>(key: K, val: SavedGenericPrefs[K]) => {
     setPrefs((prev) => ({ ...prev, [key]: val }));
   };
@@ -336,15 +353,11 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
               </div>
             </div>
 
+            <TutorialModePanel toolId={spec.id} />
+
             {internationalGuide && (
-              <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs leading-relaxed text-amber-950">
+              <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-700">
                 <p className="font-medium">{internationalGuide.shortRule}</p>
-                <a
-                  href={`#/guide/${internationalGuide.toolId}`}
-                  className="mt-1.5 inline-flex items-center gap-1 font-extrabold text-teal-800 underline decoration-teal-500/60 underline-offset-2 hover:text-teal-950"
-                >
-                  一步一步玩法說明 →
-                </a>
               </div>
             )}
           </div>
@@ -566,6 +579,7 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
             showHeaderFields={prefs.showHeaderFields}
             fontSizePx={activeFontSizePx}
             colGapPx={siteSettings.worksheetColGapPx}
+            digitSpacingPct={digitSpacingPct}
             printMarginMm={printMarginMm}
             barcodeWidthPx={siteSettings.barcodeWidthPx}
             qrCodeSizePx={siteSettings.qrCodeSizePx}
@@ -592,9 +606,11 @@ export const GenericToolPage: React.FC<GenericToolPageProps> = ({ spec, siteSett
                 featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
+                showDetailedSteps
                 showHeaderFields={prefs.showHeaderFields}
                 fontSizePx={activeFontSizePx}
                 colGapPx={siteSettings.worksheetColGapPx}
+                digitSpacingPct={digitSpacingPct}
                 printMarginMm={printMarginMm}
                 barcodeWidthPx={siteSettings.barcodeWidthPx}
                 qrCodeSizePx={siteSettings.qrCodeSizePx}

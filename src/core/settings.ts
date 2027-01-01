@@ -4,6 +4,7 @@ export interface SiteSettings {
   uiFontSize: WorksheetFontSize;
   worksheetFontScale: WorksheetFontScaleMap;
   worksheetColGapPx: number;
+  digitSpacingPct: number;
   printMarginMm: number;
   barcodeWidthPx: number;
   qrCodeSizePx: number;
@@ -22,6 +23,9 @@ export const MAX_WORKSHEET_FONT_PX = 100;
 export const MIN_COL_GAP_PX = 0;
 export const MAX_COL_GAP_PX = 60;
 export const DEFAULT_COL_GAP_PX = 6;
+export const MIN_DIGIT_SPACING_PCT = 0;
+export const MAX_DIGIT_SPACING_PCT = 35;
+export const DEFAULT_DIGIT_SPACING_PCT = 12;
 export const MIN_PRINT_MARGIN_MM = 5;
 export const MAX_PRINT_MARGIN_MM = 25;
 export const DEFAULT_PRINT_MARGIN_MM = 10;
@@ -57,6 +61,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     uiFontSize: 'sm',
     worksheetFontScale: { ...DEFAULT_WORKSHEET_FONT_SCALE },
     worksheetColGapPx: DEFAULT_COL_GAP_PX,
+    digitSpacingPct: DEFAULT_DIGIT_SPACING_PCT,
     printMarginMm: DEFAULT_PRINT_MARGIN_MM,
     barcodeWidthPx: DEFAULT_BARCODE_WIDTH_PX,
     qrCodeSizePx: DEFAULT_QR_CODE_SIZE_PX,
@@ -68,6 +73,17 @@ export function getDefaultSiteSettings(): SiteSettings {
 
 export function isValidColGapPx(value: number): boolean {
   return Number.isInteger(value) && value >= MIN_COL_GAP_PX && value <= MAX_COL_GAP_PX;
+}
+
+export function isValidDigitSpacingPct(value: number): boolean {
+  return (
+    Number.isInteger(value) && value >= MIN_DIGIT_SPACING_PCT && value <= MAX_DIGIT_SPACING_PCT
+  );
+}
+
+export function digitSpacingPctToEm(pct: number): number {
+  const safe = Math.max(MIN_DIGIT_SPACING_PCT, Math.min(MAX_DIGIT_SPACING_PCT, Math.round(pct)));
+  return safe / 100;
 }
 
 export function isValidPrintMarginMm(value: number): boolean {
@@ -165,6 +181,10 @@ export function loadSiteSettings(): SiteSettings {
         typeof parsed.worksheetColGapPx === 'number' && isValidColGapPx(parsed.worksheetColGapPx)
           ? parsed.worksheetColGapPx
           : defaults.worksheetColGapPx,
+      digitSpacingPct:
+        typeof parsed.digitSpacingPct === 'number' && isValidDigitSpacingPct(parsed.digitSpacingPct)
+          ? parsed.digitSpacingPct
+          : defaults.digitSpacingPct,
       printMarginMm:
         typeof parsed.printMarginMm === 'number' && isValidPrintMarginMm(parsed.printMarginMm)
           ? parsed.printMarginMm

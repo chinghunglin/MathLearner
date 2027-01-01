@@ -5,6 +5,7 @@ import {
   shouldShowCellGrade,
 } from '../core/practiceGrader';
 import { KenKenCage, ProblemVisual } from '../core/tools/toolTypes';
+import { ExtendedInternationalRenderer } from './ExtendedInternationalRenderers';
 
 export interface MultiCellPracticeProps {
   problemIndex?: number;
@@ -553,7 +554,7 @@ const KenKenGridView: React.FC<
 }) => {
   const showInput = practiceMode && !showAnswer;
   const cellPx = Math.max(38, Math.round(fontSizePx * 2.2));
-  const labelPx = Math.max(9, Math.round(fontSizePx * 0.48));
+  const labelPx = Math.max(12, Math.round(fontSizePx * 0.62));
   const cageIdByCell = Array.from({ length: size }, () => Array<number>(size).fill(-1));
   const labelMap = new Map<string, string>();
 
@@ -794,5 +795,12 @@ export const InternationalVisualRenderer: React.FC<InternationalVisualProps> = (
       />
     );
   }
-  return null;
+  return (
+    <ExtendedInternationalRenderer
+      visual={visual}
+      {...practiceProps}
+      showAnswer={showAnswer}
+      fontSizePx={fontSizePx}
+    />
+  );
 };

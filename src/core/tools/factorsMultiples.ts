@@ -54,7 +54,7 @@ function sampleFactorProblem(rng: RngFn, mode: string, level: string, index: num
     }
     return {
       index,
-      prompt: `求 ${a} 與 ${b} 的最大公因數：`,
+      prompt: `${a} 與 ${b} 的最大公因數：`,
       answerText: String(gcd(a, b)),
       visual: { kind: 'text' },
     };
@@ -70,7 +70,7 @@ function sampleFactorProblem(rng: RngFn, mode: string, level: string, index: num
     const lcm = (a * b) / gcd(a, b);
     return {
       index,
-      prompt: `求 ${a} 與 ${b} 的最小公倍數：`,
+      prompt: `${a} 與 ${b} 的最小公倍數：`,
       answerText: String(lcm),
       visual: { kind: 'text' },
     };

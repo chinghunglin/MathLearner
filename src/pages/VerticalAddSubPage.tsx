@@ -35,6 +35,7 @@ import {
 } from '../core/types';
 import { generateVerticalProblems } from '../core/verticalAddSub';
 import { PracticeToolbar } from '../components/PracticeToolbar';
+import { TutorialModePanel } from '../components/TutorialModePanel';
 import { VerticalWorksheetPageData, WorksheetSheet } from '../components/WorksheetSheet';
 
 interface VerticalAddSubPageProps {
@@ -90,6 +91,12 @@ const CompactAnswerGrid: React.FC<CompactAnswerGridProps> = ({ pages }) => (
   </div>
 );
 
+const OPERATION_SUBTYPE_LABELS: Record<OperationMode, string> = {
+  add: '純加法',
+  sub: '純減法',
+  mix: '加減混合',
+};
+
 const PANEL_WIDTH_CLASS: Record<WorksheetFontSize, string> = {
   sm: 'lg:w-80',
   md: 'lg:w-[352px]',
@@ -127,6 +134,10 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const practiceAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    document.title = `學數研究-直式加減練習-${OPERATION_SUBTYPE_LABELS[config.operation]}`;
+  }, [config.operation]);
+
+  useEffect(() => {
     saveVerticalPrefs({
       operation: config.operation,
       digitsA: config.digitsA,
@@ -161,12 +172,20 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
   const qrBaseUrl = siteSettings.qrBaseUrl;
   const activeFontSizePx = siteSettings.worksheetFontScale[fontSize];
   const colGapPx = siteSettings.worksheetColGapPx;
+  const digitSpacingPct = siteSettings.digitSpacingPct;
   const printMarginMm = siteSettings.printMarginMm;
   const maxDigits = Math.max(config.digitsA, config.digitsB);
   const pageMetrics = useMemo(
     () =>
-      computePageCapacity(maxDigits, activeFontSizePx, config.displayMode, colGapPx, printMarginMm),
-    [maxDigits, activeFontSizePx, config.displayMode, colGapPx, printMarginMm],
+      computePageCapacity(
+        maxDigits,
+        activeFontSizePx,
+        config.displayMode,
+        colGapPx,
+        printMarginMm,
+        digitSpacingPct,
+      ),
+    [maxDigits, activeFontSizePx, config.displayMode, colGapPx, printMarginMm, digitSpacingPct],
   );
 
   const effectiveCount = useMemo(() => {
@@ -290,24 +309,27 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
           data-ui-font={siteSettings.uiFontSize}
           className={`tool-settings-panel no-print w-full shrink-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20 ${PANEL_WIDTH_CLASS[siteSettings.uiFontSize]}`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h1 className="text-lg font-extrabold text-slate-900">直式加減設定</h1>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
-              >
-                列印
-              </button>
-              <button
-                type="button"
-                onClick={regenerateSeed}
-                className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
-              >
-                換新題目
-              </button>
+          <div className="border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-lg font-extrabold text-slate-900">直式加減設定</h1>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+                >
+                  列印
+                </button>
+                <button
+                  type="button"
+                  onClick={regenerateSeed}
+                  className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800"
+                >
+                  換新題目
+                </button>
+              </div>
             </div>
+            <TutorialModePanel toolId="vertical-add-sub" />
           </div>
 
           <div>
@@ -603,6 +625,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
             showAnswer={false}
             fontSizePx={activeFontSizePx}
             colGapPx={colGapPx}
+            digitSpacingPct={digitSpacingPct}
             printMarginMm={printMarginMm}
             barcodeWidthPx={siteSettings.barcodeWidthPx}
             qrCodeSizePx={siteSettings.qrCodeSizePx}
@@ -628,6 +651,7 @@ export const VerticalAddSubPage: React.FC<VerticalAddSubPageProps> = ({
                 showAnswer
                 fontSizePx={activeFontSizePx}
                 colGapPx={colGapPx}
+                digitSpacingPct={digitSpacingPct}
                 printMarginMm={printMarginMm}
                 barcodeWidthPx={siteSettings.barcodeWidthPx}
                 qrCodeSizePx={siteSettings.qrCodeSizePx}

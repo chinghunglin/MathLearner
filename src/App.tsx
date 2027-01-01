@@ -14,6 +14,18 @@ interface ParsedHash {
   code: string;
 }
 
+const HOME_SCROLL_STORAGE_KEY = 'mathlearner_home_scroll_y';
+
+function readSavedHomeScrollY(): number {
+  try {
+    const raw = window.sessionStorage.getItem(HOME_SCROLL_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function parseHashRoute(hash: string): ParsedHash {
   const cleaned = hash || '#/';
   const [pathPart, queryPart] = cleaned.split('?');
@@ -29,6 +41,9 @@ export const App: React.FC = () => {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => loadSiteSettings());
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
     const onHashChange = () => setHash(window.location.hash || '#/');
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -46,10 +61,6 @@ export const App: React.FC = () => {
 
   const { path, code } = parseHashRoute(hash);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [path]);
-
   const isVerticalTool = path.startsWith('#/tools/vertical-add-sub');
   const isAnswerPage = path.startsWith('#/ans');
   const isSettingsPage = path.startsWith('#/settings');
@@ -57,6 +68,21 @@ export const App: React.FC = () => {
   const guideToolId = isGuidePage ? path.slice('#/guide/'.length) : '';
   const genericToolId = path.startsWith('#/tools/') ? path.slice('#/tools/'.length) : '';
   const genericSpec = !isVerticalTool && genericToolId ? getToolSpecById(genericToolId) : null;
+  const isHomePage = !isVerticalTool && !genericSpec && !isGuidePage && !isAnswerPage && !isSettingsPage;
+
+  useEffect(() => {
+    if (!path.startsWith('#/tools/')) {
+      document.title = '學數研究 - 國小數學學習工具';
+    }
+    if (isHomePage) {
+      const savedY = readSavedHomeScrollY();
+      const frameId = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: savedY, left: 0, behavior: 'auto' });
+      });
+      return () => window.cancelAnimationFrame(frameId);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [path, isHomePage]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -71,6 +97,7 @@ export const App: React.FC = () => {
         <AnswerLookupPage
           initialCode={code}
           uiFontSize={siteSettings.uiFontSize}
+          digitSpacingPct={siteSettings.digitSpacingPct}
           printMarginMm={siteSettings.printMarginMm}
           barcodeWidthPx={siteSettings.barcodeWidthPx}
           qrCodeSizePx={siteSettings.qrCodeSizePx}
@@ -81,9 +108,7 @@ export const App: React.FC = () => {
       {isSettingsPage && (
         <SettingsPage settings={siteSettings} onUpdate={updateSiteSettings} />
       )}
-      {!isVerticalTool && !genericSpec && !isGuidePage && !isAnswerPage && !isSettingsPage && (
-        <HomePage />
-      )}
+      {isHomePage && <HomePage />}
     </div>
   );
 };

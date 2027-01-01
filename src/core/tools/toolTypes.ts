@@ -14,7 +14,17 @@
   | 'AM'
   | 'NL'
   | 'KK'
-  | 'NP';
+  | 'NP'
+  | 'AB'
+  | 'MA'
+  | 'TF'
+  | 'RD'
+  | 'LM'
+  | 'BS'
+  | 'FW'
+  | 'MS'
+  | 'BB'
+  | 'VD';
 
 export interface KenKenCage {
   cells: [number, number][];
@@ -111,6 +121,70 @@ export type ProblemVisual =
       kind: 'number-pyramid';
       rows: number[][];
       masked: boolean[][];
+    }
+  | {
+      kind: 'abacus-column';
+      numbers: number[];
+      answer: number;
+    }
+  | {
+      kind: 'ten-frames';
+      a: number;
+      b: number;
+      mode: 'count' | 'add' | 'sub';
+      answer: number;
+    }
+  | {
+      kind: 'rechendreieck';
+      inner: [number, number, number];
+      edges: [number, number, number];
+      hideInner: [boolean, boolean, boolean];
+      hideEdges: [boolean, boolean, boolean];
+    }
+  | {
+      kind: 'lattice-mul';
+      a: number;
+      b: number;
+      answer: number;
+    }
+  | {
+      kind: 'balance-scale';
+      boxCount: number;
+      leftExtra: number;
+      rightTotal: number;
+      boxValue: number;
+    }
+  | {
+      kind: 'fraction-wall';
+      numA: number;
+      denA: number;
+      numB: number;
+      denB: number;
+      ask: 'equiv' | 'compare' | 'add';
+      answerText: string;
+    }
+  | {
+      kind: 'magic-square';
+      grid: number[][];
+      masked: boolean[][];
+      magicSum: number;
+    }
+  | {
+      kind: 'base10-blocks';
+      hundreds: number;
+      tens: number;
+      ones: number;
+      subtractOnes?: number;
+      answer: number;
+    }
+  | {
+      kind: 'vedic-math';
+      a: number;
+      b: number;
+      strategy: 'same-head' | 'near-100' | 'mul-11';
+      hintLeft: string;
+      hintRight: string;
+      answer: number;
     };
 
 export interface GenericMathProblem {

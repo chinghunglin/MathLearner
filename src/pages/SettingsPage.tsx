@@ -1,20 +1,24 @@
 ﻿import React, { useEffect, useState } from 'react';
 import {
+  digitSpacingPctToEm,
   getDefaultSiteSettings,
   isValidBarcodeQrGapPx,
   isValidBarcodeWidthPx,
   isValidColGapPx,
+  isValidDigitSpacingPct,
   isValidPrintMarginMm,
   isValidQrCodeSizePx,
   MAX_BARCODE_QR_GAP_PX,
   MAX_BARCODE_WIDTH_PX,
   MAX_COL_GAP_PX,
+  MAX_DIGIT_SPACING_PCT,
   MAX_PRINT_MARGIN_MM,
   MAX_QR_CODE_SIZE_PX,
   MAX_WORKSHEET_FONT_PX,
   MIN_BARCODE_QR_GAP_PX,
   MIN_BARCODE_WIDTH_PX,
   MIN_COL_GAP_PX,
+  MIN_DIGIT_SPACING_PCT,
   MIN_PRINT_MARGIN_MM,
   MIN_QR_CODE_SIZE_PX,
   MIN_WORKSHEET_FONT_PX,
@@ -111,6 +115,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
     const parsed = Number.parseInt(rawValue, 10);
     if (isValidColGapPx(parsed)) {
       onUpdate({ ...settings, worksheetColGapPx: parsed });
+    }
+  };
+
+  const handleDigitSpacingPctChange = (rawValue: string) => {
+    const parsed = Number.parseInt(rawValue, 10);
+    if (isValidDigitSpacingPct(parsed)) {
+      onUpdate({ ...settings, digitSpacingPct: parsed });
+    }
+  };
+
+  const handleDigitSpacingEmChange = (rawValue: string) => {
+    const parsedEm = Number.parseFloat(rawValue);
+    if (!Number.isFinite(parsedEm)) {
+      return;
+    }
+    const pct = Math.round(parsedEm * 100);
+    if (isValidDigitSpacingPct(pct)) {
+      onUpdate({ ...settings, digitSpacingPct: pct });
     }
   };
 
@@ -322,6 +344,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
                 showGrid
                 showAnswer
                 fontSizePx={previewPx}
+                digitSpacingPct={settings.digitSpacingPct}
                 fixedDigitCols={3}
               />
               <VerticalProblemCard
@@ -330,6 +353,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
                 showGrid
                 showAnswer
                 fontSizePx={previewPx}
+                digitSpacingPct={settings.digitSpacingPct}
                 fixedDigitCols={3}
               />
             </div>
@@ -365,6 +389,44 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onUpdate }
               onChange={(e) => handleColGapChange(e.target.value)}
               className="mt-3 w-full cursor-pointer accent-teal-700"
             />
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">數字間左右距離（em）</h3>
+                <p className="text-xs text-slate-500">
+                  調整同一數字各個位數之間的左右距離（{(MIN_DIGIT_SPACING_PCT / 100).toFixed(2)}～{(MAX_DIGIT_SPACING_PCT / 100).toFixed(2)} em，預設 0.12 em），套用至全部題目卷。
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={MIN_DIGIT_SPACING_PCT / 100}
+                  max={MAX_DIGIT_SPACING_PCT / 100}
+                  step={0.01}
+                  value={digitSpacingPctToEm(settings.digitSpacingPct).toFixed(2)}
+                  onChange={(e) => handleDigitSpacingEmChange(e.target.value)}
+                  className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+                />
+                <span className="text-xs font-bold text-slate-500">em</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={MIN_DIGIT_SPACING_PCT}
+              max={MAX_DIGIT_SPACING_PCT}
+              step={1}
+              value={settings.digitSpacingPct}
+              onChange={(e) => handleDigitSpacingPctChange(e.target.value)}
+              className="mt-3 w-full cursor-pointer accent-teal-700"
+            />
+            <div
+              className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-center font-mono text-base font-bold text-black"
+              style={{ letterSpacing: `${digitSpacingPctToEm(settings.digitSpacingPct)}em` }}
+            >
+              348 × 7 = 2436　｜　1,245 + 678 = 1,923
+            </div>
           </div>
 
           <div className="mt-5 border-t border-slate-100 pt-5">

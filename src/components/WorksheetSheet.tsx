@@ -6,7 +6,11 @@ import {
   paginateProblems,
 } from '../core/layoutMetrics';
 import { GradeMode, isNumericAnswerCorrect } from '../core/practiceGrader';
-import { DEFAULT_PRINT_MARGIN_MM } from '../core/settings';
+import {
+  DEFAULT_DIGIT_SPACING_PCT,
+  DEFAULT_PRINT_MARGIN_MM,
+  digitSpacingPctToEm,
+} from '../core/settings';
 import { VerticalAddSubConfig, VerticalProblem } from '../core/types';
 import { VerticalProblemCard } from './VerticalProblemCard';
 import { WorksheetHeader } from './WorksheetHeader';
@@ -29,6 +33,7 @@ interface WorksheetSheetProps {
   showAnswer: boolean;
   fontSizePx?: number;
   colGapPx?: number;
+  digitSpacingPct?: number;
   printMarginMm?: number;
   barcodeWidthPx?: number;
   qrCodeSizePx?: number;
@@ -85,6 +90,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
   showAnswer,
   fontSizePx = 18,
   colGapPx = 6,
+  digitSpacingPct = DEFAULT_DIGIT_SPACING_PCT,
   printMarginMm = DEFAULT_PRINT_MARGIN_MM,
   barcodeWidthPx,
   qrCodeSizePx,
@@ -104,7 +110,9 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
     config.displayMode,
     colGapPx,
     area.marginMm,
+    digitSpacingPct,
   );
+  const digitSpacingEm = digitSpacingPctToEm(digitSpacingPct);
   const resolvedPages =
     customPages && customPages.length > 0
       ? customPages
@@ -123,8 +131,9 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
           availableWidthPx: area.widthPx,
           availableHeightPx: area.bodyHeightPx,
           minColGapPx: colGapPx,
+          maxColGapPx: metrics.cols <= 2 ? 48 : undefined,
           minRowGapPx: 6,
-          maxRowGapPx: 72,
+          maxRowGapPx: 36,
         });
 
         return (
@@ -151,12 +160,15 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
             />
 
             <div
-              className={`grid ${balanced.actualCols > 1 ? 'justify-between' : 'justify-center'}`}
-              style={{
-                gridTemplateColumns: `repeat(${balanced.actualCols}, max-content)`,
-                columnGap: `${colGapPx}px`,
-                rowGap: `${balanced.rowGapPx}px`,
-              }}
+              className={`worksheet-body grid ${balanced.actualCols >= 3 ? 'justify-between' : 'justify-center'}`}
+              style={
+                {
+                  gridTemplateColumns: `repeat(${balanced.actualCols}, max-content)`,
+                  columnGap: `${balanced.actualCols >= 3 ? colGapPx : balanced.colGapPx}px`,
+                  rowGap: `${balanced.rowGapPx}px`,
+                  '--digit-letter-spacing': `${digitSpacingEm}em`,
+                } as React.CSSProperties
+              }
             >
               {page.problems.map((problem) => {
                 const globalIndex = page.globalStartIndex + problem.index;
@@ -171,6 +183,7 @@ export const WorksheetSheet: React.FC<WorksheetSheetProps> = ({
                     showGrid={config.showGrid}
                     showAnswer={showAnswer}
                     fontSizePx={fontSizePx}
+                    digitSpacingPct={digitSpacingPct}
                     fixedDigitCols={maxDigits}
                     practiceMode={practiceMode}
                     userAnswer={userVal}

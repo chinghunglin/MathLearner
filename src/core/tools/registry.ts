@@ -1,4 +1,5 @@
 ﻿import { ENGINE_VERSION } from '../types';
+import { ABACUS_CALC_SPEC, MENTAL_ABACUS_SPEC } from './abacusMental';
 import { AREA_MODEL_SPEC } from './areaModel';
 import { BAR_MODEL_SPEC } from './barModel';
 import { CHERRY_DECOMP_SPEC } from './cherryDecomp';
@@ -8,6 +9,18 @@ import { FOUR_OPERATIONS_SPEC } from './fourOperations';
 import { FRACTIONS_DECIMALS_SPEC } from './fractionsDecimals';
 import { GEOMETRY_CHARTS_SPEC } from './geometryCharts';
 import { HUNDRED_GRID_SPEC } from './hundredGrid';
+import {
+  BALANCE_SCALE_SPEC,
+  LATTICE_MUL_SPEC,
+  RECHENDREIECK_SPEC,
+  TEN_FRAMES_SPEC,
+} from './intlVisualToolsA';
+import {
+  BASE10_BLOCKS_SPEC,
+  FRACTION_WALL_SPEC,
+  MAGIC_SQUARE_SPEC,
+  VEDIC_MATH_SPEC,
+} from './intlVisualToolsB';
 import { KENKEN_PUZZLE_SPEC } from './kenkenPuzzle';
 import { MENTAL_MATH_SPEC } from './mentalMath';
 import { NUMBER_BONDS_SPEC } from './numberBonds';
@@ -34,6 +47,16 @@ export const GENERIC_TOOL_SPECS: ToolSpec[] = [
   NUMBER_LINE_SPEC,
   KENKEN_PUZZLE_SPEC,
   NUMBER_PYRAMID_SPEC,
+  ABACUS_CALC_SPEC,
+  MENTAL_ABACUS_SPEC,
+  TEN_FRAMES_SPEC,
+  RECHENDREIECK_SPEC,
+  LATTICE_MUL_SPEC,
+  BALANCE_SCALE_SPEC,
+  FRACTION_WALL_SPEC,
+  MAGIC_SQUARE_SPEC,
+  BASE10_BLOCKS_SPEC,
+  VEDIC_MATH_SPEC,
 ];
 
 const SPEC_BY_CODE: Record<GenericToolCode, ToolSpec> = {
@@ -53,6 +76,16 @@ const SPEC_BY_CODE: Record<GenericToolCode, ToolSpec> = {
   NL: NUMBER_LINE_SPEC,
   KK: KENKEN_PUZZLE_SPEC,
   NP: NUMBER_PYRAMID_SPEC,
+  AB: ABACUS_CALC_SPEC,
+  MA: MENTAL_ABACUS_SPEC,
+  TF: TEN_FRAMES_SPEC,
+  RD: RECHENDREIECK_SPEC,
+  LM: LATTICE_MUL_SPEC,
+  BS: BALANCE_SCALE_SPEC,
+  FW: FRACTION_WALL_SPEC,
+  MS: MAGIC_SQUARE_SPEC,
+  BB: BASE10_BLOCKS_SPEC,
+  VD: VEDIC_MATH_SPEC,
 };
 
 const SPEC_BY_ID: Record<string, ToolSpec> = Object.fromEntries(
@@ -60,7 +93,7 @@ const SPEC_BY_ID: Record<string, ToolSpec> = Object.fromEntries(
 );
 
 const GENERIC_CODE_REGEX =
-  /V1-(VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP)-(M[1-4])(L[1-3])-(\d{2,3})-([0-9A-F]{8})/i;
+  /V1-(VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP|AB|MA|TF|RD|LM|BS|FW|MS|BB|VD)-(M[1-4])(L(?:1[0-2]|[1-9]))-(\d{2,3})-([0-9A-F]{8})/i;
 
 export function getToolSpecById(id: string): ToolSpec | null {
   return SPEC_BY_ID[id] ?? null;

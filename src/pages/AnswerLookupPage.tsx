@@ -13,6 +13,7 @@ import { WorksheetSheet } from '../components/WorksheetSheet';
 interface AnswerLookupPageProps {
   initialCode: string;
   uiFontSize: WorksheetFontSize;
+  digitSpacingPct?: number;
   printMarginMm?: number;
   barcodeWidthPx?: number;
   qrCodeSizePx?: number;
@@ -32,6 +33,7 @@ function getCurrentOriginBase(): string {
 export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
   initialCode,
   uiFontSize,
+  digitSpacingPct,
   printMarginMm,
   barcodeWidthPx,
   qrCodeSizePx,
@@ -108,7 +110,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
           <div>
             <h1 className="text-xl font-extrabold text-slate-900">掃碼 / 特徵碼對答案</h1>
             <p className="text-xs text-slate-500">
-              純本機確定性演算法計算，支援離線掃描全部 17 種數學工具的 QR Code 與 Code 128 條碼。
+              純本機確定性演算法計算，支援離線掃描全部 27 種數學工具的 QR Code 與 Code 128 條碼。
             </p>
           </div>
           <button
@@ -239,6 +241,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                 featureCode={featureCode}
                 answerUrl={answerUrl}
                 showAnswer
+                digitSpacingPct={digitSpacingPct}
                 printMarginMm={printMarginMm}
                 barcodeWidthPx={barcodeWidthPx}
                 qrCodeSizePx={qrCodeSizePx}
@@ -314,6 +317,7 @@ export const AnswerLookupPage: React.FC<AnswerLookupPageProps> = ({
                 showHeaderFields
                 fontSizePx={18}
                 colGapPx={12}
+                digitSpacingPct={digitSpacingPct}
                 printMarginMm={printMarginMm}
                 barcodeWidthPx={barcodeWidthPx}
                 qrCodeSizePx={qrCodeSizePx}

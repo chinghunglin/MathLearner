@@ -47,7 +47,7 @@ const CHAR_TO_DM: Record<string, DisplayMode> = {
 
 const FEATURE_CODE_REGEX = /V1-VA-[ASM][1-7]{2}[ANRC][VH]-\d{2,3}-[0-9A-F]{8}/i;
 const ANY_TOOL_CODE_REGEX =
-  /V1-(?:VA-[ASM][1-7]{2}[ANRC][VH]|(?:VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP)-M[1-4]L[1-3])-\d{2,3}-[0-9A-F]{8}/i;
+  /V1-(?:VA-[ASM][1-7]{2}[ANRC][VH]|(?:VM|MM|FO|FD|FM|CT|UC|GC|HG|CD|NB|BM|AM|NL|KK|NP|AB|MA|TF|RD|LM|BS|FW|MS|BB|VD)-M[1-4]L(?:1[0-2]|[1-9]))-\d{2,3}-[0-9A-F]{8}/i;
 
 function isValidDigitCount(value: number): value is DigitCount {
   return Number.isInteger(value) && value >= 1 && value <= 7;

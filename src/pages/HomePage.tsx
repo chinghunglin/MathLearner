@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   DailyMathCombo,
   loadSavedGrade,
@@ -7,8 +7,26 @@ import {
 } from '../core/dailyRecommendation';
 import { MATH_TOOLS_CATALOG, MathToolItem } from '../data/toolsCatalog';
 
+const HOME_SCROLL_STORAGE_KEY = 'mathlearner_home_scroll_y';
+
+function isHomeHash(hash: string): boolean {
+  return hash === '' || hash === '#' || hash === '#/';
+}
+
+function saveHomeScrollY(): void {
+  if (!isHomeHash(window.location.hash)) {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(HOME_SCROLL_STORAGE_KEY, String(Math.round(window.scrollY)));
+  } catch {
+    /* Ignore storage errors in restricted environments */
+  }
+}
+
 const CATEGORIES: MathToolItem['category'][] = [
   '基礎計算',
+  '珠心算',
   '進階運算',
   '量感與生活',
   '幾何與統計',
@@ -27,6 +45,12 @@ const GRADE_OPTIONS = [
 export const HomePage: React.FC = () => {
   const [grade, setGrade] = useState<number>(() => loadSavedGrade());
   const [combo, setCombo] = useState<DailyMathCombo>(() => pickDailyMathCombo(loadSavedGrade()));
+
+  useEffect(() => {
+    const onScroll = () => saveHomeScrollY();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleGradeChange = (nextGrade: number) => {
     setGrade(nextGrade);
@@ -182,27 +206,24 @@ export const HomePage: React.FC = () => {
                           {tool.ready ? '已上線' : '建置中'}
                         </span>
                       </div>
-                      <h3 className="text-base font-extrabold text-slate-900">{tool.title}</h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{tool.subtitle}</p>
-                    </div>
-
-                    <div className="mt-4">
                       {tool.ready && tool.route ? (
                         <a
                           href={tool.route}
-                          className="block w-full rounded-xl bg-teal-700 px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-teal-800"
+                          onClick={saveHomeScrollY}
+                          className="mt-1 block w-full rounded-xl bg-teal-700 px-4 py-2.5 text-center text-base font-extrabold text-white transition hover:bg-teal-800"
                         >
-                          開啟工具
+                          {tool.title}
                         </a>
                       ) : (
                         <button
                           type="button"
                           disabled
-                          className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500"
+                          className="mt-1 w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-2.5 text-center text-base font-bold text-slate-500"
                         >
-                          即將推出
+                          {tool.title}
                         </button>
                       )}
+                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{tool.subtitle}</p>
                     </div>
                   </div>
                 ))}

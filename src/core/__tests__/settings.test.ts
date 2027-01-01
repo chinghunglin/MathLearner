@@ -2,20 +2,25 @@
 import {
   DEFAULT_BARCODE_QR_GAP_PX,
   DEFAULT_BARCODE_WIDTH_PX,
+  DEFAULT_DIGIT_SPACING_PCT,
   DEFAULT_PRINT_MARGIN_MM,
   DEFAULT_QR_CODE_SIZE_PX,
+  digitSpacingPctToEm,
   getDefaultSiteSettings,
   isValidBarcodeQrGapPx,
   isValidBarcodeWidthPx,
   isValidColGapPx,
+  isValidDigitSpacingPct,
   isValidPrintMarginMm,
   isValidQrCodeSizePx,
   MAX_BARCODE_QR_GAP_PX,
   MAX_BARCODE_WIDTH_PX,
+  MAX_DIGIT_SPACING_PCT,
   MAX_PRINT_MARGIN_MM,
   MAX_QR_CODE_SIZE_PX,
   MIN_BARCODE_QR_GAP_PX,
   MIN_BARCODE_WIDTH_PX,
+  MIN_DIGIT_SPACING_PCT,
   MIN_PRINT_MARGIN_MM,
   MIN_QR_CODE_SIZE_PX,
   validateWorksheetFontScale,
@@ -74,6 +79,18 @@ describe('worksheet font scale validation', () => {
     expect(DEFAULT_BARCODE_QR_GAP_PX).toBe(30);
     expect(defaults.printMarginMm).toBe(DEFAULT_PRINT_MARGIN_MM);
     expect(DEFAULT_PRINT_MARGIN_MM).toBe(10);
+    expect(defaults.digitSpacingPct).toBe(DEFAULT_DIGIT_SPACING_PCT);
+    expect(DEFAULT_DIGIT_SPACING_PCT).toBe(12);
+    expect(digitSpacingPctToEm(DEFAULT_DIGIT_SPACING_PCT)).toBe(0.12);
+  });
+
+  it('validates digit spacing range in hundredths of em', () => {
+    expect(isValidDigitSpacingPct(MIN_DIGIT_SPACING_PCT)).toBe(true);
+    expect(isValidDigitSpacingPct(DEFAULT_DIGIT_SPACING_PCT)).toBe(true);
+    expect(isValidDigitSpacingPct(MAX_DIGIT_SPACING_PCT)).toBe(true);
+    expect(isValidDigitSpacingPct(MIN_DIGIT_SPACING_PCT - 1)).toBe(false);
+    expect(isValidDigitSpacingPct(MAX_DIGIT_SPACING_PCT + 1)).toBe(false);
+    expect(isValidDigitSpacingPct(12.5)).toBe(false);
   });
 
   it('validates barcode-QR gap range in px', () => {

@@ -96,7 +96,7 @@ export const VERTICAL_MUL_DIV_SPEC: ToolSpec = {
   ],
   defaultMode: 'M1',
   defaultLevel: 'L1',
-  defaultCount: 16,
-  preferredCols: 4,
+  defaultCount: 30,
+  preferredCols: 6,
   generate: generateMulDivProblems,
 };

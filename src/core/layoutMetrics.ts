@@ -1,4 +1,10 @@
-﻿import { DEFAULT_PRINT_MARGIN_MM, MAX_PRINT_MARGIN_MM, MIN_PRINT_MARGIN_MM } from './settings';
+﻿import {
+  DEFAULT_DIGIT_SPACING_PCT,
+  DEFAULT_PRINT_MARGIN_MM,
+  digitSpacingPctToEm,
+  MAX_PRINT_MARGIN_MM,
+  MIN_PRINT_MARGIN_MM,
+} from './settings';
 import { DisplayMode, VerticalProblem } from './types';
 
 const A4_WIDTH_MM = 210;
@@ -58,6 +64,7 @@ export interface BalancedGapInput {
   availableWidthPx: number;
   availableHeightPx: number;
   minColGapPx: number;
+  maxColGapPx?: number;
   minRowGapPx?: number;
   maxRowGapPx?: number;
 }
@@ -77,10 +84,12 @@ export function computeBalancedPageGaps(input: BalancedGapInput): BalancedGaps {
   const maxRowGap = input.maxRowGapPx ?? 96;
 
   const freeWidth = Math.max(0, input.availableWidthPx - actualCols * input.itemWidthPx);
-  const colGapPx =
+  const rawColGap =
     actualCols > 1
       ? Math.max(input.minColGapPx, Math.floor(freeWidth / (actualCols - 1)))
       : 0;
+  const colGapPx =
+    input.maxColGapPx !== undefined ? Math.min(input.maxColGapPx, rawColGap) : rawColGap;
 
   const freeHeight = Math.max(0, input.availableHeightPx - actualRows * input.itemHeightPx);
   const rawRowGap = actualRows > 1 ? Math.floor(freeHeight / (actualRows - 1)) : minRowGap;
@@ -89,8 +98,13 @@ export function computeBalancedPageGaps(input: BalancedGapInput): BalancedGaps {
   return { actualCols, actualRows, colGapPx, rowGapPx };
 }
 
-export function computeDigitCellPx(fontSizePx: number): number {
-  return Math.max(16, Math.round(fontSizePx * 1.48));
+export function computeDigitCellPx(
+  fontSizePx: number,
+  digitSpacingPct = DEFAULT_DIGIT_SPACING_PCT,
+): number {
+  const deltaEm = digitSpacingPctToEm(digitSpacingPct) - 0.12;
+  const factor = Math.max(1.2, 1.48 + deltaEm * 1.1);
+  return Math.max(16, Math.round(fontSizePx * factor));
 }
 
 export function computePageCapacity(
@@ -99,9 +113,10 @@ export function computePageCapacity(
   displayMode: DisplayMode,
   colGapPx = 6,
   printMarginMm = DEFAULT_PRINT_MARGIN_MM,
+  digitSpacingPct = DEFAULT_DIGIT_SPACING_PCT,
 ): PageCapacityMetrics {
   const area = computeA4PrintableMetrics(printMarginMm);
-  const cellPx = computeDigitCellPx(fontSizePx);
+  const cellPx = computeDigitCellPx(fontSizePx, digitSpacingPct);
   const indexFontPx = Math.max(10, Math.round(fontSizePx * 0.65));
   const indexColPx = Math.max(20, Math.round(indexFontPx * 2.1));
   const estimatedCardWidth = (maxDigits + 1) * cellPx + indexColPx + 4;

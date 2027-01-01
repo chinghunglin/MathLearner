@@ -9,6 +9,7 @@ interface VerticalProblemCardProps {
   showGrid: boolean;
   showAnswer: boolean;
   fontSizePx?: number;
+  digitSpacingPct?: number;
   fixedDigitCols?: number;
   practiceMode?: boolean;
   userAnswer?: string;
@@ -52,6 +53,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
   showGrid,
   showAnswer,
   fontSizePx = 18,
+  digitSpacingPct,
   fixedDigitCols,
   practiceMode = false,
   userAnswer = '',
@@ -77,7 +79,7 @@ export const VerticalProblemCard: React.FC<VerticalProblemCardProps> = ({
   const carryRow = buildCarryRow(problem, digitCols);
   const isVertical = displayMode === 'vertical';
 
-  const cellPx = computeDigitCellPx(fontSizePx);
+  const cellPx = computeDigitCellPx(fontSizePx, digitSpacingPct);
   const indexFontPx = Math.max(10, Math.round(fontSizePx * 0.65));
   const indexColPx = Math.max(20, Math.round(indexFontPx * 2.1));
   const carryFontPx = Math.max(9, Math.round(fontSizePx * 0.55));

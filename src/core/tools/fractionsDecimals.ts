@@ -133,6 +133,6 @@ export const FRACTIONS_DECIMALS_SPEC: ToolSpec = {
   defaultMode: 'M1',
   defaultLevel: 'L1',
   defaultCount: 16,
-  preferredCols: 2,
+  preferredCols: 4,
   generate: generateFractionsDecimals,
 };

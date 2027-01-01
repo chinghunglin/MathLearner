@@ -117,7 +117,7 @@ export const MENTAL_MATH_SPEC: ToolSpec = {
   ],
   defaultMode: 'M2',
   defaultLevel: 'L2',
-  defaultCount: 32,
-  preferredCols: 4,
+  defaultCount: 40,
+  preferredCols: 5,
   generate: generateMentalProblems,
 };

@@ -169,5 +169,16 @@ export function getProblemCellSpecs(problem: GenericMathProblem): ProblemCellSpe
     });
     return specs;
   }
+  if (v.kind === 'magic-square') {
+    const specs: ProblemCellSpec[] = [];
+    v.grid.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        if (v.masked[rIdx][cIdx]) {
+          specs.push({ key: `${problem.index}:ms_${rIdx}_${cIdx}`, expected: val });
+        }
+      });
+    });
+    return specs;
+  }
   return [];
 }
